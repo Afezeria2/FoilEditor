@@ -1,0 +1,20 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const context={window:{},Uint8ClampedArray,Uint8Array,Int32Array,Float32Array};vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','channel-generator.js'),'utf8'),context);const api=context.window.foilChannelGenerator;
+const w=7,h=5,pixels=new Uint8ClampedArray(w*h*4);for(let i=0;i<w*h;i++)pixels[i*4+3]=255;
+for(let y=1;y<=3;y++)for(let x=1;x<=3;x++)pixels[(y*w+x)*4]=pixels[(y*w+x)*4+1]=pixels[(y*w+x)*4+2]=255;
+pixels[(2*w+5)*4]=pixels[(2*w+5)*4+1]=pixels[(2*w+5)*4+2]=255;
+const channel={angle:0,cycles:1,offset:0,wave:'once',min:0,max:255,axis:'horizontal',shape:'linear',reverse:false,blend:'lerp',weight:.5,seed:1024,phaseDirection:'cross',phaseFrequency:3,phaseOffset:0,phaseAmplitude:.15};
+const settings={mode:'spatial',overlaySource:'internal',strength:255,rMode:'mask',g:{...channel},b:{...channel,angle:90,axis:'vertical',seed:2048}},original=[...pixels];
+const at=(out,x,y,ch)=>out[(y*w+x)*4+ch];let out=api.generate(pixels,w,h,settings);
+assert(at(out,1,2,1)<at(out,3,2,1));assert(at(out,2,1,2)<at(out,2,3,2));assert.equal(at(out,0,0,0),0);assert.equal(at(out,2,2,0),255);assert.equal(at(out,0,0,3),255);assert(at(out,0,0,1)>0,'background retains angle field');
+const internal=api.generate(pixels,w,h,{...settings,mode:'internal'});assert.deepEqual([1,2,3].map(x=>at(internal,x,2,1)),[0,128,255]);assert.deepEqual([1,2,3].map(y=>at(internal,2,y,2)),[0,128,255]);assert.equal(at(internal,5,2,1),128,'one-pixel engraving uses center value');
+const reversed=api.generate(pixels,w,h,{...settings,mode:'internal',g:{...channel,reverse:true}});assert.deepEqual([1,2,3].map(x=>at(reversed,x,2,1)),[255,128,0]);
+const shaped=api.generate(pixels,w,h,{...settings,mode:'internal',g:{...channel,shape:'edgeCenter'}});assert.deepEqual([1,2,3].map(x=>at(shaped,x,2,1)),[0,255,0]);
+for(const mode of ['lerp','offset','multiply','screen']){const zero=api.generate(pixels,w,h,{...settings,mode:'overlay',g:{...channel,blend:mode,weight:0},b:{...settings.b,blend:mode,weight:0}});assert.deepEqual([...zero],[...out],'zero overlay weight preserves spatial field');}
+const full=api.generate(pixels,w,h,{...settings,mode:'overlay',g:{...channel,weight:1},b:{...settings.b,weight:1}});assert.deepEqual([...full],[...internal],'full interpolation matches internal mode');
+assert.equal(api.blend(.2,.8,'offset',1),.5);assert.equal(api.blend(.2,.8,'multiply',1),.16000000000000003);assert(Math.abs(api.blend(.2,.8,'screen',1)-.84)<1e-10);
+const random=api.generate(pixels,w,h,{...settings,mode:'region'});assert.equal(at(random,1,1,1),at(random,3,3,1));assert.notEqual(at(random,1,1,1),at(random,5,2,1));assert.deepEqual([...random],[...api.generate(pixels,w,h,{...settings,mode:'region'})],'seed is deterministic');
+const mixedRandom=api.generate(pixels,w,h,{...settings,mode:'overlay',overlaySource:'region',g:{...channel,weight:1},b:{...settings.b,weight:1}});assert.deepEqual([...mixedRandom],[...random]);
+const reduced=api.generate(pixels,w,h,{...settings,strength:128});assert.equal(at(reduced,2,2,0),128,'generation preserves raw R, mask is applied later by shared pipeline');assert.deepEqual([...pixels],original,'source engraving is immutable');
+assert.throws(()=>api.generate(new Uint8ClampedArray(w*h*4),w,h,settings),/没有白色/);assert.throws(()=>api.generate(pixels,w,h,{...settings,g:{...channel,cycles:0}}));assert.throws(()=>api.generate(pixels,w,h,{...settings,mode:'unknown'}));
+console.log('Passed: spatial/internal/region modes, all overlay operators and endpoints, separate G/B, singleton sections, seeds, source preservation and unmasked R generation.');

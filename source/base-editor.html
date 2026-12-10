@@ -1,0 +1,724 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RGB 闪膜通道生成器 V17</title><style>
+:root{font-family:Inter,'Microsoft YaHei',system-ui,sans-serif;color:#e6eaf1;background:#0c1018}*{box-sizing:border-box}body{margin:0}.layout{display:grid;grid-template-columns:365px minmax(0,1fr);min-height:100vh}.side{padding:24px 22px;background:#151b27;border-right:1px solid #30394a;overflow-y:auto;max-height:100vh}.side h1{font-size:21px;margin:0 0 5px}.sub{color:#9aa8bd;font-size:12px;margin-bottom:22px;line-height:1.6}fieldset{border:1px solid #354052;border-radius:10px;padding:14px 13px;margin:0 0 15px}legend{font-weight:700;color:#80cfff;font-size:13px;padding:0 6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field.wide{grid-column:1/-1}label{font-size:12px;color:#c3ccdb}input,select{width:100%;border:1px solid #3b4658;border-radius:6px;padding:8px 9px;background:#0c111b;color:#f4f6fa;font-size:13px}input:focus{outline:2px solid #297ab5}small{font-size:11px;color:#8f9db0;line-height:1.5}.buttons{display:flex;gap:8px;margin:15px 0}.buttons button{flex:1;border:0;border-radius:7px;padding:11px 8px;font-weight:700;cursor:pointer;background:#2189d3;color:white}.buttons button.secondary{background:#364253}.stage{display:flex;flex-direction:column;min-width:0;padding:25px;gap:15px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.badge{border:1px solid #334156;border-radius:6px;color:#a8b7c9;font-size:12px;padding:8px 11px}.preview{flex:1;min-height:400px;display:flex;justify-content:center;align-items:flex-start;overflow:auto;background:#080a0f;border:1px solid #30394a;border-radius:12px;padding:22px;background-image:linear-gradient(45deg,#10151d 25%,transparent 25%),linear-gradient(-45deg,#10151d 25%,transparent 25%);background-size:20px 20px}canvas{display:block;max-width:100%;height:auto;image-rendering:auto;box-shadow:0 4px 30px #000b}.info{color:#a3b0c2;font-size:12px;line-height:1.6}.error{color:#ff8d8d}.check{display:flex;align-items:center;gap:8px;font-size:12px}.check input{width:auto}.range-row{display:grid;grid-template-columns:22px minmax(0,1fr) 75px 75px;gap:7px;align-items:center;margin:7px 0}.range-row label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.range-row input[type=number]{padding:6px 5px}.range-row input[type=checkbox]{width:16px}.range-head{display:grid;grid-template-columns:22px minmax(0,1fr) 75px 75px;gap:7px;color:#8f9db0;font-size:11px}.preset-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.preset-row button{background:#35475f;color:#e9f2ff;border:1px solid #516782;padding:7px 9px;border-radius:6px;cursor:pointer}.range-error{color:#ff9b9b;font-size:12px}.range-group{border-top:1px solid #354052;margin-top:10px;padding-top:8px}.range-group summary{font-size:12px;color:#8ed0ff;cursor:pointer}@media(max-width:850px){.layout{grid-template-columns:1fr}.side{max-height:none}.stage{padding:15px}.preview{min-height:300px}}
+.shape-modal:not([hidden]){position:fixed;inset:0;z-index:1000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}.shape-dialog{width:min(1050px,96vw);max-height:94vh;overflow:auto;background:#1d2330;color:#f2f4f8;border:1px solid #4a5870;border-radius:14px;padding:20px;box-shadow:0 20px 70px #0009}.shape-head{display:flex;justify-content:space-between;align-items:center}.shape-head h2{margin:0 0 8px}.shape-layout{display:grid;grid-template-columns:minmax(300px,480px) minmax(270px,1fr);gap:20px}.shape-dialog canvas{max-width:100%;background:#111827;border:1px solid #576377}.shape-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.shape-field{margin:14px 0}.shape-field input{display:block;width:100%;margin-top:8px}.shape-help{font-size:13px;color:#b9c5d7;line-height:1.6}.shape-samples{display:flex;gap:8px}.shape-samples>div{width:33%;text-align:center}.shape-samples small{display:block}.shape-samples canvas{width:100%;height:auto}.shape-dialog button{cursor:pointer}@media(max-width:750px){.shape-layout{grid-template-columns:1fr}} 
+/* V18.3: fixed global commit control */
+.global-generate{position:fixed;top:12px;left:12px;z-index:1100;display:flex;align-items:center;gap:9px;padding:9px 11px;background:#192638f2;border:1px solid #547aa0;border-radius:10px;box-shadow:0 7px 24px #0009;max-width:calc(100vw - 24px)}
+.global-generate button{border:0;border-radius:7px;background:#1689d1;color:white;font-weight:750;font-size:13px;padding:11px 13px;cursor:pointer;white-space:normal;text-align:center}
+.global-generate button:hover{background:#20a1ef}.global-generate .commit-status{font-size:11px;color:#aabed2;max-width:150px}
+.side{padding-top:89px!important}@media(max-width:850px){.side{padding-top:90px!important}}
+</style><style>
+.gb-panel{border:1px solid #354052;border-radius:10px;padding:13px;margin:0 0 14px}.gb-panel h3{margin:0 0 10px;font-size:14px;color:#81d4ff}.gb-tabs{display:flex;gap:6px;margin:0 0 12px}.gb-tabs button,.export-buttons button{border:1px solid #45617d;background:#24334a;color:#e8f2ff;border-radius:6px;padding:8px;cursor:pointer}.gb-tabs button.active{background:#1674ad}.gb-hidden{display:none!important}.gb-actions{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.gb-actions button{padding:9px;border:0;border-radius:6px;background:#256b98;color:white;cursor:pointer}.gb-actions button:nth-child(even){background:#42516a}.gb-note{font-size:11px;color:#9faec1;line-height:1.6}.gb-control{display:flex;gap:6px;align-items:center}.gb-control input[type=checkbox]{width:auto}.export-buttons{display:flex;flex-wrap:wrap;gap:8px}.export-buttons button{font-size:12px}.gb-range-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.gb-range-grid input{min-width:0}.preview select{max-width:200px}.gb-toggles{display:flex;flex-wrap:wrap;gap:8px}.gb-toggles label{display:flex;align-items:center;gap:4px}.gb-toggles input{width:auto}
+.shape-modal:not([hidden]){position:fixed;inset:0;z-index:1000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}.shape-dialog{width:min(1050px,96vw);max-height:94vh;overflow:auto;background:#1d2330;color:#f2f4f8;border:1px solid #4a5870;border-radius:14px;padding:20px;box-shadow:0 20px 70px #0009}.shape-head{display:flex;justify-content:space-between;align-items:center}.shape-head h2{margin:0 0 8px}.shape-layout{display:grid;grid-template-columns:minmax(300px,480px) minmax(270px,1fr);gap:20px}.shape-dialog canvas{max-width:100%;background:#111827;border:1px solid #576377}.shape-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.shape-field{margin:14px 0}.shape-field input{display:block;width:100%;margin-top:8px}.shape-help{font-size:13px;color:#b9c5d7;line-height:1.6}.shape-samples{display:flex;gap:8px}.shape-samples>div{width:33%;text-align:center}.shape-samples small{display:block}.shape-samples canvas{width:100%;height:auto}.shape-dialog button{cursor:pointer}@media(max-width:750px){.shape-layout{grid-template-columns:1fr}} </style><style>
+.channel-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0 18px;position:sticky;top:0;background:#151b27;padding:9px 0;z-index:5}
+.channel-tab{padding:13px 5px;border:1px solid #40516a;background:#202c3f;color:#c9d9eb;border-radius:9px;font-weight:800;cursor:pointer}
+.channel-tab.active{background:#176fa8;color:#fff;border-color:#58b7f5}
+.channel-page{display:none}.channel-page.active{display:block}
+.channel-page>h2{font-size:16px;color:#9cdbff;margin:10px 0 14px}
+.channel-page .gb-panel{border:0;padding:0}.channel-page .gb-tabs{display:none}
+.channel-page .gb-hidden{display:block!important}
+.channel-page .gb-actions{display:none}
+.channel-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 16px}
+.channel-toolbar button{border:1px solid #4c6480;background:#273c55;color:#fff;padding:9px;border-radius:7px;cursor:pointer}
+.channel-toolbar button:hover{background:#335a7b}
+.preview-note{color:#a5b6c9;font-size:12px}
+
+.dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;flex:1;min-height:0}
+.preview-panel{display:flex;flex-direction:column;min-width:0;min-height:0}
+.preview-panel h3{font-size:14px;color:#d4e7f8;margin:0 0 10px;font-weight:700}
+.preview-panel .preview{flex:1;min-height:360px;align-items:flex-start;justify-content:center}
+.preview-panel canvas{max-width:100%;height:auto;object-fit:contain}
+@media(max-width:1100px){.dual-previews{grid-template-columns:1fr}.preview-panel .preview{min-height:280px}}
+.shape-modal:not([hidden]){position:fixed;inset:0;z-index:1000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}.shape-dialog{width:min(1050px,96vw);max-height:94vh;overflow:auto;background:#1d2330;color:#f2f4f8;border:1px solid #4a5870;border-radius:14px;padding:20px;box-shadow:0 20px 70px #0009}.shape-head{display:flex;justify-content:space-between;align-items:center}.shape-head h2{margin:0 0 8px}.shape-layout{display:grid;grid-template-columns:minmax(300px,480px) minmax(270px,1fr);gap:20px}.shape-dialog canvas{max-width:100%;background:#111827;border:1px solid #576377}.shape-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.shape-field{margin:14px 0}.shape-field input{display:block;width:100%;margin-top:8px}.shape-help{font-size:13px;color:#b9c5d7;line-height:1.6}.shape-samples{display:flex;gap:8px}.shape-samples>div{width:33%;text-align:center}.shape-samples small{display:block}.shape-samples canvas{width:100%;height:auto}.shape-dialog button{cursor:pointer}@media(max-width:750px){.shape-layout{grid-template-columns:1fr}} </style><style>
+/* 上传模式下仅保留文件、旋转角度和X/Y平铺参数 */
+#gb_g:has(#gb_g_mode option[value="image"]:checked) > .grid > .field:not(:first-child),
+#gb_b:has(#gb_b_mode option[value="image"]:checked) > .grid > .field:not(:first-child){display:none!important}
+#gb_g:has(#gb_g_mode option[value="image"]:checked) .grid > .image-options,
+#gb_b:has(#gb_b_mode option[value="image"]:checked) .grid > .image-options{display:block!important}
+#gb_g:has(#gb_g_mode option[value="image"]:checked) > details,
+#gb_b:has(#gb_b_mode option[value="image"]:checked) > details{display:none!important}
+#gb_r:has(#gb_r_mode option[value="image"]:checked) > .grid > .field:not(:first-child){display:none!important}
+#gb_r:has(#gb_r_mode option[value="image"]:checked) .grid > .image-options{display:block!important}
+.image-options fieldset{margin:8px 0}.image-options input[type=file]{font-size:12px}
+.shape-modal:not([hidden]){position:fixed;inset:0;z-index:1000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}.shape-dialog{width:min(1050px,96vw);max-height:94vh;overflow:auto;background:#1d2330;color:#f2f4f8;border:1px solid #4a5870;border-radius:14px;padding:20px;box-shadow:0 20px 70px #0009}.shape-head{display:flex;justify-content:space-between;align-items:center}.shape-head h2{margin:0 0 8px}.shape-layout{display:grid;grid-template-columns:minmax(300px,480px) minmax(270px,1fr);gap:20px}.shape-dialog canvas{max-width:100%;background:#111827;border:1px solid #576377}.shape-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.shape-field{margin:14px 0}.shape-field input{display:block;width:100%;margin-top:8px}.shape-help{font-size:13px;color:#b9c5d7;line-height:1.6}.shape-samples{display:flex;gap:8px}.shape-samples>div{width:33%;text-align:center}.shape-samples small{display:block}.shape-samples canvas{width:100%;height:auto}.shape-dialog button{cursor:pointer}@media(max-width:750px){.shape-layout{grid-template-columns:1fr}} .shape-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-bottom:1px solid #354052;padding:7px 0}.shape-row label{display:flex;align-items:center;gap:3px}.shape-row input[type=number]{width:57px;padding:5px}.shape-row button,.inherit-shape-tabs button{border:1px solid #49607d;background:#263950;color:#e7f3ff;border-radius:5px;padding:5px;cursor:pointer}.inherit-shape-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.inherit-shape-tabs button.active{background:#1686c5}.shape-row .check{min-width:108px}.shape-row .check input{width:auto}</style><style>
+.foil-preview-wrap{border:1px solid #354052;border-radius:12px;padding:17px;background:#131b28}.foil-preview-wrap h3{margin:0 0 10px;color:#8bd5ff}.foil-flex{display:grid;grid-template-columns:minmax(200px,1fr) minmax(290px,1fr);gap:20px}.foil-screen{display:flex;justify-content:center;align-items:flex-start;background:#090c12;padding:12px;border-radius:9px;min-height:250px;overflow:hidden}.foil-screen canvas{max-width:100%;height:auto;max-height:520px;object-fit:contain}.foil-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.foil-settings label{font-size:12px;display:flex;flex-direction:column;gap:4px}.foil-settings input,.foil-settings select{width:100%;padding:6px}.foil-wide{grid-column:1/-1}.foil-wheel{touch-action:none;border:1px solid #52627a;border-radius:50%;width:150px;height:150px;cursor:crosshair;box-shadow:none!important;background:#121e30}.foil-wheel-line{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.foil-controls{display:flex;gap:8px;flex-wrap:wrap}.foil-controls button{background:#245d86;color:#fff;border:0;border-radius:6px;padding:9px;cursor:pointer}.foil-help{color:#a3b5ca;font-size:12px;line-height:1.6;margin-top:9px}@media(max-width:1100px){.foil-flex{grid-template-columns:1fr}}
+</style></head><body><div class="global-generate"><button type="button" id="generate">▶ 生成 RGB 合成图及动态预览</button><span id="commitStatus" class="commit-status">通道参数修改后，右侧单通道实时更新</span></div><div class="layout"><aside class="side"><h1>RGB 闪膜通道生成器 V18.2</h1><div class="sub">R点阵 · G/B角度场 · 四通道预览 · PNG导出<br>纯本地运行，无需联网。</div>
+<section class="gb-panel" id="gbEditor"><h3>G / B · 反光角度通道</h3><div class="gb-tabs"><button type="button" data-channel="g" class="active">G · X角度</button><button type="button" data-channel="b">B · Y角度</button></div><div id="gbFields"></div><div class="gb-note">每个通道独立设置；连续采样会在像素内变化，图形中心采样让每个R图形拥有统一的角度值。背景的G/B可以保留数值。</div><div class="gb-actions"><button type="button" id="randomR">随机R</button><button type="button" id="randomG">随机G</button><button type="button" id="randomB">随机B</button><button type="button" id="randomGB">随机G+B</button><button type="button" id="randomRGB">全部随机</button></div></section><fieldset><legend>画布与点阵</legend><div class="grid">
+<div class="field"><label>画布宽度 (px)</label><input id="width" type="number" min="64" max="8192" value="512"></div>
+<div class="field"><label>画布高度 (px)</label><input id="height" type="number" min="64" max="8192" value="768"></div>
+<div class="field"><label>图形直径 (px)</label><input id="diameter" type="number" min="0.2" max="200" step="0.1" value="4.8"></div>
+<div class="field"><label>横向中心间距 (px)</label><input id="spacingX" type="number" min="1" max="200" step="0.1" value="10"></div>
+<div class="field"><label>纵向中心间距 (px)</label><input id="spacingY" type="number" min="1" max="200" step="0.1" value="10"></div>
+<div class="field"><label>奇数行横向错位 (点距倍数)</label><input id="offset" type="number" min="-2" max="2" step="0.05" value="0.5"></div>
+<div class="field"><label>边缘留白 (px)</label><input id="margin" type="number" min="0" max="500" step="1" value="0"></div>
+<div class="field"><label>随机种子</label><input id="seed" type="number" step="1" value="20261027"></div>
+</div></fieldset>
+<fieldset><legend>形状与抖动</legend><div class="grid">
+<div class="field wide"><label>点阵图案（可多选，顺序可调整）</label><div id="shapeManager"></div><select id="shape" style="display:none"><option value="circle">圆形</option><option value="square">正方形</option><option value="diamond">菱形</option><option value="triangle">正三角形</option><option value="hexagon">正六边形</option><option value="star4">四角星芒</option><option value="star5">五角星</option><option value="cross">十字形</option><option value="crescent">月牙</option><option value="crossLatin">十字架</option><option value="dash">短线</option><option value="custom">自定义矢量形状</option></select></div>
+<div class="field wide"><button type="button" id="openShapeEditor" class="secondary">✎ 编辑自定义形状 / 导入 SVG</button><small>选择“自定义矢量形状”后，R使用实心轮廓，G/B继承相同轮廓绘制同心渐变。</small></div><div class="field"><label>基础旋转角度 (°)</label><input id="rotation" type="number" min="-360" max="360" step="1" value="0"></div>
+<div class="field"><label>大小抖动 (±%)</label><label class="check"><input type="checkbox" id="random_sizeJitter" checked> 全随机时修改此项</label><input id="sizeJitter" type="number" min="0" max="100" step="1" value="0"></div>
+<div class="field"><label>角度抖动 (±°)</label><label class="check"><input type="checkbox" id="random_angleJitter" checked> 全随机时修改此项</label><input id="angleJitter" type="number" min="0" max="180" step="1" value="0"></div>
+<div class="field"><label>横向位置抖动 (±px)</label><label class="check"><input type="checkbox" id="random_jitterX" checked> 全随机时修改此项</label><input id="jitterX" type="number" min="0" max="200" step="0.1" value="0"></div>
+<div class="field"><label>纵向位置抖动 (±px)</label><label class="check"><input type="checkbox" id="random_jitterY" checked> 全随机时修改此项</label><input id="jitterY" type="number" min="0" max="200" step="0.1" value="0"></div>
+<div class="field wide"><small>勾选表示「参数全随机」会修改该抖动数值；取消勾选则保留手动设定值，抖动效果本身仍生效。设为 0 才会关闭该抖动。</small></div>
+</div></fieldset>
+<fieldset><legend><label class="check"><input type="checkbox" id="phaseDown" checked> 下降阶段</label></legend><div class="grid">
+<div class="field"><label>初始填充率 (%)</label><input id="startRate" type="number" min="0" max="100" value="100"></div>
+<div class="field"><label>缓降目标 (%)</label><input id="midRate" type="number" min="0" max="100" value="90"></div>
+<div class="field"><label>缓降行数</label><input id="slowDownRows" type="number" min="1" max="1000" value="5"></div>
+<div class="field"><label>快速下降行数</label><input id="fastDownRows" type="number" min="1" max="1000" value="3"></div>
+<div class="field"><label>低密度填充率 (%)</label><input id="lowRate" type="number" min="0" max="100" value="20"></div>
+</div></fieldset>
+<fieldset><legend><label class="check"><input type="checkbox" id="phaseLow" checked> 低密度与突变阶段</label></legend><div class="grid">
+<div class="field"><label>突变前最少低密度行数</label><input id="lowMin" type="number" min="0" max="1000" value="10"></div>
+<div class="field"><label>突变前最多低密度行数</label><input id="lowMax" type="number" min="0" max="1000" value="20"></div>
+<div class="field"><label>突变段重复次数</label><input id="pulseCount" type="number" min="0" max="100" value="3"></div>
+<div class="field wide"><label>突变段填充率序列 (%)，用逗号分隔</label><input id="pulseRates" type="text" value="70,80,90,80,70"></div>
+<div class="field"><label>最后一段低密度行数</label><input id="tailLowRows" type="number" min="0" max="1000" value="12"></div>
+</div></fieldset>
+<fieldset><legend><label class="check"><input type="checkbox" id="phaseUp" checked> 上升与循环阶段</label></legend><div class="grid">
+<div class="field"><label>快速上升行数</label><input id="fastUpRows" type="number" min="1" max="1000" value="5"></div>
+<div class="field"><label>缓慢上升行数</label><input id="slowUpRows" type="number" min="1" max="1000" value="10"></div>
+<div class="field"><label>满密度保持行数</label><input id="topHoldRows" type="number" min="0" max="1000" value="5"></div>
+<div class="field"><label>填充随机方式</label><select id="mode"><option value="exact">精确数量（每行随机位置）</option><option value="prob">概率抽样（每行数量也波动）</option></select></div>
+</div></fieldset>
+<fieldset><legend>竖向填充率（按列，从左到右）</legend>
+<div class="check" style="margin-bottom:12px"><input type="checkbox" id="verticalEnabled"><label for="verticalEnabled">启用竖向填充率（与横排填充率共同作用）</label></div>
+<div class="grid" id="verticalFields"><div class="field wide"><label class="check"><input type="checkbox" id="vPhaseDown" checked> 启用下降阶段</label></div><div class="field wide"><label class="check"><input type="checkbox" id="vPhaseLow" checked> 启用低密度与突变阶段</label></div><div class="field wide"><label class="check"><input type="checkbox" id="vPhaseUp" checked> 启用上升阶段</label></div>
+<div class="field"><label>初始填充率 (%)</label><input id="vStartRate" type="number" min="0" max="100" value="100"></div>
+<div class="field"><label>缓降目标 (%)</label><input id="vMidRate" type="number" min="0" max="100" value="90"></div>
+<div class="field"><label>缓降列数</label><input id="vSlowDownRows" type="number" min="1" max="1000" value="5"></div>
+<div class="field"><label>快速下降列数</label><input id="vFastDownRows" type="number" min="1" max="1000" value="3"></div>
+<div class="field"><label>低密度填充率 (%)</label><input id="vLowRate" type="number" min="0" max="100" value="20"></div>
+<div class="field"><label>突变前最少低密度列数</label><input id="vLowMin" type="number" min="0" max="1000" value="10"></div>
+<div class="field"><label>突变前最多低密度列数</label><input id="vLowMax" type="number" min="0" max="1000" value="20"></div>
+<div class="field"><label>突变段重复次数</label><input id="vPulseCount" type="number" min="0" max="100" value="3"></div>
+<div class="field wide"><label>突变段填充率序列 (%)</label><input id="vPulseRates" type="text" value="70,80,90,80,70"></div>
+<div class="field"><label>最后一段低密度列数</label><input id="vTailLowRows" type="number" min="0" max="1000" value="12"></div>
+<div class="field"><label>快速上升列数</label><input id="vFastUpRows" type="number" min="1" max="1000" value="5"></div>
+<div class="field"><label>缓慢上升列数</label><input id="vSlowUpRows" type="number" min="1" max="1000" value="10"></div>
+<div class="field"><label>满密度保持列数</label><input id="vTopHoldRows" type="number" min="0" max="1000" value="5"></div>
+<div class="field wide"><small>关闭时与旧版一致。开启时每个点位的最终概率 = 所在行填充率 × 所在列填充率；例如 80% × 50% = 40%。精确数量模式将逐行按组合权重抽样。</small></div>
+</div></fieldset>
+<fieldset><legend>🎲 全随机范围设置</legend>
+<small>每项独立设置「参与随机」和最小/最大值；未勾选的参数保持原值。画布尺寸默认不参与随机。随机预设只修改范围，不会立即生成。</small>
+<div class="preset-row"><button type="button" data-preset="fine">精细</button><button type="button" data-preset="standard">标准</button><button type="button" data-preset="wild">狂野</button><button type="button" data-preset="full">完全随机</button></div>
+<div id="randomRanges"></div><div id="rangeError" class="range-error"></div>
+<small>「完全随机」使用输入框允许的范围；可以手动进一步修改。横向和竖向填充率分别独立抽样。突变序列的各点从设定的范围内生成。</small></fieldset>
+<div class="check"><input type="checkbox" id="auto" disabled><label for="auto">手动生成模式：修改参数后点击「生成」才更新合成图和动态预览</label></div>
+<div class="buttons"><button id="randomAll" class="secondary">🎲 参数全随机</button></div><div class="buttons"><button id="reroll" class="secondary">换一组随机点</button></div><div class="buttons"><button id="download">导出 PNG</button><button id="reset" class="secondary">恢复默认参数</button></div>
+<small>R灰度由各图案独立设置，黑色背景 = R 0。密度是“点位出现概率/比例”，不代表圆形的实际面积占比。行数不足时自动截取循环。</small></aside>
+<main class="stage"><div class="toolbar"><span class="badge" id="stats">等待生成</span><span class="badge" id="cycle">—</span></div>
+<div class="dual-previews"><section class="preview-panel"><h3>RGB · 最终合成图</h3><div class="preview"><canvas id="rgbPreview"></canvas></div></section><section class="preview-panel"><h3 id="channelPreviewTitle">R · 当前编辑通道</h3><div class="preview"><canvas id="channelPreview"></canvas></div></section></div>
+<section class="foil-preview-wrap" id="foilEffectPanel">
+<h3>闪膜效果预览 · Unity UI/CardFoil（Layer 1）</h3>
+<div class="foil-flex"><div><div class="foil-screen"><canvas id="foilEffectCanvas" width="512" height="768"></canvas></div><div class="foil-help" id="foilStatus">使用当前生成的RGB通道图；请先点击生成。预览使用加法混合，显示颜色受浏览器与Unity色彩空间差异影响。</div></div>
+<div><div class="foil-wheel-line"><canvas class="foil-wheel" id="foilWheel" width="180" height="180" title="拖动控制倾斜方向"></canvas><div class="foil-controls"><button type="button" id="foilPlay">暂停自动旋转</button><button type="button" id="foilResetTilt">回到中心</button><button type="button" id="foilSave">导出当前预览PNG</button></div></div>
+<div class="foil-settings" style="margin-top:13px">
+<label>旋转周期（秒）<input id="foilPeriod" type="number" min="0.2" max="60" step="0.1" value="4"></label>
+<label>起始角度（°）<input id="foilStart" type="number" step="1" value="0"></label>
+<label>X倾斜幅度<input id="foilAmpX" type="number" min="0" max="0.5" step="0.01" value="0.35"></label>
+<label>Y倾斜幅度<input id="foilAmpY" type="number" min="0" max="0.5" step="0.01" value="0.35"></label>
+<label>角度匹配模式<select id="foilMatch"><option value="0">All（同时匹配）</option><option value="1">Any（任意匹配）</option></select></label>
+<label>Foil Intensity<input id="foilIntensity" type="number" min="0" max="2" step="0.05" value="0.8"></label>
+<label>G容差（0/1忽略）<input id="foilTolG" type="number" min="0" max="1" step="0.01" value="0.18"></label>
+<label>B容差（0/1忽略）<input id="foilTolB" type="number" min="0" max="1" step="0.01" value="0.18"></label>
+<label>Palette Offset<input id="foilOffset" type="number" step="0.01" value="0"></label>
+<label>背景颜色<input id="foilBg" type="color" value="#101018"></label>
+<label>Spatial X<input id="foilSpatialX" type="number" step="0.05" value="0.6"></label>
+<label>Spatial Y<input id="foilSpatialY" type="number" step="0.05" value="0.6"></label>
+<label>Angle X<input id="foilAngleX" type="number" step="0.05" value="0.8"></label>
+<label>Angle Y<input id="foilAngleY" type="number" step="0.05" value="0.5"></label>
+<label>圆角半径<input id="foilCorner" type="number" min="0" max="0.1" step="0.005" value="0.025"></label>
+<label>Tint<input id="foilTint" type="color" value="#ffffff"></label>
+<label>Tint Alpha<input id="foilTintAlpha" type="number" min="0" max="1" step="0.05" value="1"></label>
+<label>调色板文件<input id="foilPaletteFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div class="foil-wide"><small>默认内置你上传的 RainbowPalette.png（256×16）。支持上传替换。拖动圆盘可手动控制倾斜，点击播放恢复圆周动画。</small></div>
+</div></div></div></section>
+<div style="display:none"><canvas id="canvas"></canvas><select id="previewChannel"><option value="r">R</option><option value="g">G</option><option value="b">B</option><option value="rgb">RGB</option></select></div>
+<div class="export-buttons"><button id="exportR">导出R</button><button id="exportG">导出G</button><button id="exportB">导出B</button><button id="exportRGB">导出RGB合成</button></div><div class="info" id="message">默认网格严格对齐；可分别控制形状、大小、角度与位置抖动。</div></main></div>
+<script>
+// V14 custom vector shape: shared by the R dot renderer and G/B inherited concentric renderer.
+let customPolygon=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?.43:1;return {x:Math.cos(a)*r,y:Math.sin(a)*r,type:'corner',in:{x:0,y:0},out:{x:0,y:0}}});
+function validNodes(nodes){if(!Array.isArray(nodes)||nodes.length<3||nodes.length>2000)throw Error('需要3～2000个节点');return nodes.map(p=>{const x=Number(p.x),y=Number(p.y),hin=p.in||{x:0,y:0},hout=p.out||{x:0,y:0};if(![x,y,hin.x,hin.y,hout.x,hout.y].every(Number.isFinite))throw Error('路径包含无效坐标');return {x,y,type:['corner','smooth','symmetric'].includes(p.type)?p.type:'corner',in:{x:+hin.x,y:+hin.y},out:{x:+hout.x,y:+hout.y}}})}
+function normalizedPolygon(nodes){const ps=validNodes(nodes);const xs=ps.flatMap(p=>[p.x,p.x+p.in.x,p.x+p.out.x]),ys=ps.flatMap(p=>[p.y,p.y+p.in.y,p.y+p.out.y]);const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,scale=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))/2;if(scale<1e-9)throw Error('轮廓不能退化为一个点');return ps.map(p=>({...p,x:(p.x-cx)/scale,y:(p.y-cy)/scale,in:{x:p.in.x/scale,y:p.in.y/scale},out:{x:p.out.x/scale,y:p.out.y/scale}}))}
+function customPath(c,r,nodes=customPolygon){if(!nodes.length)return;c.moveTo(nodes[0].x*r,nodes[0].y*r);for(let i=0;i<nodes.length;i++){const a=nodes[i],b=nodes[(i+1)%nodes.length];const ctrl=a.out.x||a.out.y||b.in.x||b.in.y;if(ctrl)c.bezierCurveTo((a.x+a.out.x)*r,(a.y+a.out.y)*r,(b.x+b.in.x)*r,(b.y+b.in.y)*r,b.x*r,b.y*r);else c.lineTo(b.x*r,b.y*r)}c.closePath()}
+</script>
+<script>
+const SHAPE_LABELS={circle:'圆形',square:'正方形',diamond:'菱形',triangle:'三角形',hexagon:'六边形',star4:'四角星',star5:'五角星',cross:'等臂十字',crossLatin:'十字架',crescent:'月牙',dash:'短线',custom:'自定义矢量'};
+const shapeConfigs=Object.fromEntries(Object.keys(SHAPE_LABELS).map(k=>[k,{selected:k==='circle',sx:1,sy:1,thickness:0.48,cutRatio:0.7,cutX:-0.2,cutY:0,arm:0.3,gray:255}]));
+let shapeSequence=Object.keys(SHAPE_LABELS),shapeArrangement='random';
+function activeShapes(){return shapeSequence.filter(k=>shapeConfigs[k].selected)}
+function buildShapeManager(){const host=document.getElementById('shapeManager');host.innerHTML='<div class="field"><label>排列方式</label><select id="shapeArrangement"><option value="random">随机选择图案（逐点独立）</option><option value="sequence">顺序循环（按有效点位）</option></select></div><div id="shapeRows"></div><small>每种图案可独立调整R灰度（0～255）及宽高倍率；大小抖动保持该比例。▲▼可调整顺序。</small>';document.getElementById('shapeArrangement').onchange=e=>{shapeArrangement=e.target.value;requestUpdate()};drawShapeRows()}
+function drawShapeRows(){const host=document.getElementById('shapeRows');host.innerHTML='';for(const key of shapeSequence){const v=shapeConfigs[key],row=document.createElement('div');row.className='shape-row';row.innerHTML=`<label class="check"><input type="checkbox" data-prop="selected" ${v.selected?'checked':''}> ${SHAPE_LABELS[key]}</label><label>X <input type="number" data-prop="sx" min="0.1" max="5" step="0.1" value="${v.sx}"></label><label>Y <input type="number" data-prop="sy" min="0.1" max="5" step="0.1" value="${v.sy}"></label><label>R灰度 <input type="number" data-prop="gray" min="0" max="255" step="1" value="${v.gray??255}"></label>${key==='crescent'?`<label>小圆直径 / 大圆直径 <input type="number" data-prop="cutRatio" min="0.05" max="2.5" step="0.05" value="${v.cutRatio}"></label><label>小圆中心X偏移（大圆直径倍数） <input type="number" data-prop="cutX" min="-1.5" max="1.5" step="0.05" value="${v.cutX}"></label><label>小圆中心Y偏移（大圆直径倍数） <input type="number" data-prop="cutY" min="-1.5" max="1.5" step="0.05" value="${v.cutY}"></label>`:''}${key==='cross'||key==='crossLatin'?`<label>臂宽 <input type="number" data-prop="arm" min="0.05" max="0.85" step="0.05" value="${v.arm}"></label>`:''}<button type="button" data-move="-1">▲</button><button type="button" data-move="1">▼</button>`;row.querySelectorAll('[data-prop]').forEach(el=>el.onchange=()=>{const k=el.dataset.prop;v[k]=el.type==='checkbox'?el.checked:Number(el.value);if(k==='selected'&&window.syncInheritedShapeTabs)window.syncInheritedShapeTabs();requestUpdate()});row.querySelectorAll('[data-move]').forEach(el=>el.onclick=()=>{const idx=shapeSequence.indexOf(key),other=idx+Number(el.dataset.move);if(other<0||other>=shapeSequence.length)return;[shapeSequence[idx],shapeSequence[other]]=[shapeSequence[other],shapeSequence[idx]];drawShapeRows();if(window.syncInheritedShapeTabs)window.syncInheritedShapeTabs();requestUpdate()});host.append(row)}}
+function requestUpdate(){/* 参数修改不自动提交RGB图 */}
+const $=id=>document.getElementById(id), canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+const defaults={};document.querySelectorAll('input,select').forEach(el=>{if(el.id!=='auto')defaults[el.id]=el.value});
+function num(id){const v=Number($(id).value);if(!Number.isFinite(v))throw Error('参数无效：'+id);return v}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
+function ramp(a,b,n){if(n<=0)return [];if(n===1)return [b];return Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1))}
+function settings(){const p={};['width','height','diameter','spacingX','spacingY','offset','margin','seed','startRate','midRate','slowDownRows','fastDownRows','lowRate','lowMin','lowMax','pulseCount','tailLowRows','fastUpRows','slowUpRows','topHoldRows','rotation','sizeJitter','angleJitter','jitterX','jitterY'].forEach(k=>p[k]=num(k));p.verticalEnabled=$('verticalEnabled').checked;const vKeys=['startRate','midRate','slowDownRows','fastDownRows','lowRate','lowMin','lowMax','pulseCount','tailLowRows','fastUpRows','slowUpRows','topHoldRows'];for(const key of vKeys)p['v'+key[0].toUpperCase()+key.slice(1)]=num('v'+key[0].toUpperCase()+key.slice(1));p.vPulseRates=$('vPulseRates').value.split(/[,，\s]+/).filter(Boolean).map(Number);p.shape=$('shape').value;p.shapes=activeShapes();p.arrangement=shapeArrangement;if(!p.shapes.length)throw Error('至少选择一种点阵图案');p.phaseDown=$('phaseDown').checked;p.phaseLow=$('phaseLow').checked;p.phaseUp=$('phaseUp').checked;p.vPhaseDown=$('vPhaseDown').checked;p.vPhaseLow=$('vPhaseLow').checked;p.vPhaseUp=$('vPhaseUp').checked;p.mode=$('mode').value;p.pulseRates=$('pulseRates').value.split(/[,，\s]+/).filter(Boolean).map(Number);if(p.verticalEnabled&&(!p.vPulseRates.length||p.vPulseRates.some(v=>!Number.isFinite(v)||v<0||v>100)))throw Error('竖向突变序列必须为 0～100 的数字');if(!p.pulseRates.length||p.pulseRates.some(v=>!Number.isFinite(v)||v<0||v>100))throw Error('突变序列必须为 0～100 的数字');if(p.width<64||p.height<64||p.width>8192||p.height>8192)throw Error('画布尺寸应为 64～8192 px');if(p.width*p.height>35000000)throw Error('画布像素数不能超过 3500 万');if(p.diameter<=0||p.spacingX<=0||p.spacingY<=0)throw Error('直径和间距必须大于 0');if(p.sizeJitter<0||p.sizeJitter>100||p.angleJitter<0||p.angleJitter>180||p.jitterX<0||p.jitterY<0)throw Error('抖动参数超出允许范围');if(p.margin<0||p.margin*2>=Math.min(p.width,p.height))throw Error('留白过大');if(p.verticalEnabled&&p.vLowMin>p.vLowMax)throw Error('竖向最少低密度列数不能大于最多列数');if(p.lowMin>p.lowMax)throw Error('最少低密度行数不能大于最多行数');for(const k of (p.verticalEnabled?['startRate','midRate','lowRate','vStartRate','vMidRate','vLowRate']:['startRate','midRate','lowRate']))if(p[k]<0||p[k]>100)throw Error('填充率必须在 0～100%');for(const k of ['slowDownRows','fastDownRows','lowMin','lowMax','pulseCount','tailLowRows','fastUpRows','slowUpRows','topHoldRows']){if(p[k]<0||!Number.isInteger(p[k]))throw Error('行数必须是非负整数');}if(p.verticalEnabled&&(p.vSlowDownRows<1||p.vFastDownRows<1||p.vFastUpRows<1||p.vSlowUpRows<1))throw Error('竖向渐变列数至少为 1');if(p.verticalEnabled){for(const k of ['vSlowDownRows','vFastDownRows','vLowMin','vLowMax','vPulseCount','vTailLowRows','vFastUpRows','vSlowUpRows','vTopHoldRows'])if(p[k]<0||!Number.isInteger(p[k]))throw Error('竖向列数必须为非负整数');}if(p.slowDownRows<1||p.fastDownRows<1||p.fastUpRows<1||p.slowUpRows<1)throw Error('渐变行数至少为 1');return p}
+function profile(p,random){let a=[];const down=p.phaseDown!==false,low=p.phaseLow!==false,up=p.phaseUp!==false;
+if(down){a.push(...ramp(p.startRate,p.midRate,p.slowDownRows));a.push(...ramp(p.midRate,p.lowRate,p.fastDownRows))}
+if(low){for(let j=0;j<p.pulseCount;j++){const count=p.lowMin+Math.floor(random()*(p.lowMax-p.lowMin+1));for(let i=0;i<count;i++)a.push(p.lowRate);a.push(...p.pulseRates)}for(let i=0;i<p.tailLowRows;i++)a.push(p.lowRate)}
+if(up){a.push(...ramp(p.lowRate,p.midRate,p.fastUpRows));a.push(...ramp(p.midRate,p.startRate,p.slowUpRows));for(let i=0;i<p.topHoldRows;i++)a.push(p.startRate)}
+return a.length?a:[p.lowRate]}
+
+function drawShape(x,y,diameter,angle,shape,paintCtx=ctx){
+ if(paintCtx===ctx){foilShapes.push({x,y,diameter,angle,shape});const gray=Math.round(clamp(Number(shapeConfigs[shape]?.gray??255),0,255));paintCtx.fillStyle=`rgb(${gray},${gray},${gray})`;}
+ const r=diameter/2;const c=paintCtx;c.save();c.translate(x,y);c.rotate(angle*Math.PI/180);const sc=shapeConfigs[shape]||{sx:1,sy:1};c.scale(sc.sx,sc.sy);c.beginPath();
+ if(shape==='custom'){customPath(c,r)}
+ else if(shape==='circle'){c.arc(0,0,r,0,Math.PI*2)}
+ else if(shape==='square'){c.rect(-r,-r,diameter,diameter)}
+ else if(shape==='diamond'){c.moveTo(0,-r);c.lineTo(r,0);c.lineTo(0,r);c.lineTo(-r,0);c.closePath()}
+ else if(shape==='crescent'){
+  // 真正的集合差 A\B：先将绘制区域裁剪到大圆 A，
+  // 再在 A 内用 evenodd 排除小圆 B。单纯 evenodd(A,B) 会错误地填充 B\A。
+  // 局部裁剪只作用于当前图案，不会清除已有点阵或其它图案。
+  const ratio=clamp(Number(sc.cutRatio??0.92),0.05,2.5);
+  const dx=clamp(Number(sc.cutX??-0.20),-1.5,1.5)*diameter;
+  const dy=clamp(Number(sc.cutY??-0.12),-1.5,1.5)*diameter;
+  c.beginPath();c.arc(0,0,r,0,Math.PI*2);
+  c.clip(); // A：严格限制在大圆内
+  c.beginPath();c.arc(0,0,r,0,Math.PI*2);
+  c.moveTo(dx+r*ratio,dy);c.arc(dx,dy,r*ratio,0,Math.PI*2);
+  c.fill('evenodd'); // A 内去掉 B，等价于 A - B
+  c.restore();
+  return;
+ }
+ else if(shape==='crossLatin'){const a=r*clamp(sc.arm,0.05,0.85);c.moveTo(-a,-r);c.lineTo(a,-r);c.lineTo(a,-a*.4);c.lineTo(r,-a*.4);c.lineTo(r,a*1.3);c.lineTo(a,a*1.3);c.lineTo(a,r);c.lineTo(-a,r);c.lineTo(-a,a*1.3);c.lineTo(-r,a*1.3);c.lineTo(-r,-a*.4);c.lineTo(-a,-a*.4);c.closePath()}
+ else if(shape==='cross'){const a=r*clamp(sc.arm,0.05,0.85);c.moveTo(-a,-r);c.lineTo(a,-r);c.lineTo(a,-a);c.lineTo(r,-a);c.lineTo(r,a);c.lineTo(a,a);c.lineTo(a,r);c.lineTo(-a,r);c.lineTo(-a,a);c.lineTo(-r,a);c.lineTo(-r,-a);c.lineTo(-a,-a);c.closePath()}
+ else if(shape==='dash'){c.rect(-r,-r*0.22,diameter,r*0.44)}
+ else {let n=shape==='triangle'?3:shape==='hexagon'?6:shape==='star4'?8:shape==='star5'?10:6;
+ for(let i=0;i<n;i++){const a=-Math.PI/2+i*Math.PI*2/n;const rad=shape==='star4'||shape==='star5'?(i%2===0?r:r*(shape==='star4'?0.19:0.43)):r;const px=Math.cos(a)*rad,py=Math.sin(a)*rad;if(i===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath()}
+ c.fill();c.restore();
+}
+let foilShapes=[];
+function render(){try{foilShapes=[];const p=settings();const rand=rng(p.seed),rates=profile(p,rand);const vp=p.verticalEnabled?Object.fromEntries(Object.entries(p).filter(([k])=>k.startsWith('v')&&k!=='verticalEnabled').map(([k,v])=>[k[1].toLowerCase()+k.slice(2),v])):null;if(vp){vp.phaseDown=p.vPhaseDown;vp.phaseLow=p.vPhaseLow;vp.phaseUp=p.vPhaseUp;}const vRates=vp?profile(vp,rng((p.seed^0x9e3779b9)>>>0)):null;if(!rates.length)throw Error('密度曲线为空');canvas.width=p.width;canvas.height=p.height;ctx.fillStyle='#000';ctx.fillRect(0,0,p.width,p.height);ctx.fillStyle='#fff';const radius=p.diameter/2;const overflow=Math.max(p.diameter*2.5*(1+p.sizeJitter/100),p.spacingX,p.spacingY)+Math.max(p.jitterX,p.jitterY);const rowStart=Math.floor((-overflow-p.margin)/p.spacingY);const rowEnd=Math.ceil((p.height+overflow-p.margin)/p.spacingY);const rows=rowEnd-rowStart+1;let dots=0,slots=0;for(let row=rowStart;row<=rowEnd;row++){const y=p.margin+row*p.spacingY;const shift=(row%2)*p.offset*p.spacingX;let xs=[];for(let col=Math.floor((-overflow-p.margin-shift)/p.spacingX);col<=Math.ceil((p.width+overflow-p.margin-shift)/p.spacingX);col++){const x=p.margin+col*p.spacingX+shift;xs.push(x)}const rate=clamp(rates[((row%rates.length)+rates.length)%rates.length]/100,0,1);slots+=xs.length;let selected;
+// 列索引使用全局固定网格索引，而非随机点位顺序，确保竖向条纹连续。
+const weighted=xs.map(x=>{const col=Math.round((x-p.margin-shift)/p.spacingX);const vr=vRates?clamp(vRates[((col%vRates.length)+vRates.length)%vRates.length]/100,0,1):1;return {x,w:rate*vr};});
+if(p.mode==='prob'){selected=weighted.filter(o=>rand()<o.w).map(o=>o.x)}
+else if(!vRates){const count=Math.round(xs.length*rate);for(let i=0;i<count;i++){const j=i+Math.floor(rand()*(xs.length-i));[xs[i],xs[j]]=[xs[j],xs[i]]}selected=xs.slice(0,count)}
+else{ // 加权无放回抽样：精确实现每行目标数量，同时遵循竖向概率权重。
+ const target=Math.round(weighted.reduce((sum,o)=>sum+o.w,0));
+ const pool=weighted.filter(o=>o.w>0).map(o=>({x:o.x,key:Math.log(Math.max(rand(),1e-12))/o.w}));
+ pool.sort((a,b)=>b.key-a.key);selected=pool.slice(0,target).map(o=>o.x);
+}
+dots+=selected.length;selected.sort((a,b)=>a-b);for(const x of selected){const d=p.diameter*(1+(rand()*2-1)*p.sizeJitter/100);const angle=p.rotation+(rand()*2-1)*p.angleJitter;const px=x+(rand()*2-1)*p.jitterX,py=y+(rand()*2-1)*p.jitterY;const sh=p.arrangement==='sequence'?p.shapes[(foilShapes.length)%p.shapes.length]:p.shapes[Math.floor(rand()*p.shapes.length)];drawShape(px,py,d,angle,sh)}}$('stats').textContent=`${p.width} × ${p.height} · ${rows} 行 · ${dots.toLocaleString()} / ${slots.toLocaleString()} 点`;$('cycle').textContent=`横向周期 ${rates.length} 行${vRates?' · 竖向周期 '+vRates.length+' 列':''} · 实际 ${slots?((dots/slots)*100).toFixed(1):0}%`;$('message').className='info';$('message').textContent='生成成功。'+(vRates?'横向与竖向填充率已组合。':'仅启用横排填充率。')+'纯黑背景，图形灰度按各图案配置。';}catch(e){$('message').className='info error';$('message').textContent=e.message}}
+let timer;document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{if($('auto').checked){clearTimeout(timer);timer=setTimeout(render,250)}}));// 可配置随机范围。字段以现有输入控件的 min/max 为硬限制。
+const rangeGroups=[
+ ['画布与点阵',[['width','画布宽度'],['height','画布高度'],['diameter','图形直径'],['spacingX','横向间距'],['spacingY','纵向间距'],['offset','行错位'],['margin','边缘留白'],['seed','随机种子']]],
+ ['形状与抖动',[['rotation','基础旋转'],['sizeJitter','大小抖动'],['angleJitter','角度抖动'],['jitterX','X位置抖动'],['jitterY','Y位置抖动']]],
+ ['横向填充率',[['startRate','初始填充率'],['midRate','缓降目标'],['lowRate','最低填充率'],['slowDownRows','缓降行数'],['fastDownRows','快降行数'],['lowMin','低密度最少行'],['lowMax','低密度最多行'],['pulseCount','突变次数'],['tailLowRows','末尾低密度行'],['fastUpRows','快升行数'],['slowUpRows','缓升行数'],['topHoldRows','满密度行数'],['pulseRates','突变序列数值']]],
+ ['竖向填充率',[['vStartRate','初始填充率'],['vMidRate','缓降目标'],['vLowRate','最低填充率'],['vSlowDownRows','缓降列数'],['vFastDownRows','快降列数'],['vLowMin','低密度最少列'],['vLowMax','低密度最多列'],['vPulseCount','突变次数'],['vTailLowRows','末尾低密度列'],['vFastUpRows','快升列数'],['vSlowUpRows','缓升列数'],['vTopHoldRows','满密度列数'],['vPulseRates','突变序列数值']]]
+];
+const ranges={};
+function inputBounds(id){const el=$(id);if(id==='pulseRates'||id==='vPulseRates')return [0,100];return [Number(el.min||-1000000),Number(el.max||1000000)]}
+function rangeRow(id,label){const [hardMin,hardMax]=inputBounds(id);const check=document.createElement('input');check.type='checkbox';check.id='rr_on_'+id;check.checked=!['width','height'].includes(id);const lab=document.createElement('label');lab.htmlFor=check.id;lab.textContent=label;const min=document.createElement('input'),max=document.createElement('input');for(const el of [min,max]){el.type='number';el.step='any';el.min=hardMin;el.max=hardMax;}min.id='rr_min_'+id;max.id='rr_max_'+id;const row=document.createElement('div');row.className='range-row';row.append(check,lab,min,max);ranges[id]={check,min,max,hardMin,hardMax};return row}
+function buildRanges(){const host=$('randomRanges');for(const [name,items] of rangeGroups){const details=document.createElement('details');details.className='range-group';details.open=name==='画布与点阵'||name==='形状与抖动';const summary=document.createElement('summary');summary.textContent=name;details.append(summary);const head=document.createElement('div');head.className='range-head';head.innerHTML='<span></span><span>参数</span><span>最小值</span><span>最大值</span>';details.append(head);for(const [id,label] of items)details.append(rangeRow(id,label));host.append(details)} }
+function setRange(id,min,max,enabled){const r=ranges[id];if(!r)return;r.min.value=min;r.max.value=max;if(enabled!==undefined)r.check.checked=enabled}
+const baseRanges={
+ spacingX:[7,20],spacingY:[7,20],diameter:[1.5,12],offset:[0,1],margin:[0,12],seed:[1,2147483647],rotation:[-180,180],sizeJitter:[0,65],angleJitter:[0,90],jitterX:[0,7],jitterY:[0,7],
+ startRate:[85,100],midRate:[65,95],lowRate:[5,40],slowDownRows:[3,12],fastDownRows:[2,8],lowMin:[5,15],lowMax:[17,35],pulseCount:[1,6],tailLowRows:[2,20],fastUpRows:[2,9],slowUpRows:[4,15],topHoldRows:[0,12],pulseRates:[45,100]
+};
+function applyPreset(kind){
+ for(const id in ranges){const r=ranges[id];let [lo,hi]=baseRanges[id.replace(/^v(?=[A-Z])/,s=>'') ]||[r.hardMin,r.hardMax];
+ const baseId=id.startsWith('v')&&id.length>1&&id[1]===id[1].toUpperCase()?id[1].toLowerCase()+id.slice(2):id;
+ [lo,hi]=baseRanges[baseId]||[r.hardMin,r.hardMax];
+ if(kind==='fine'){
+  if(['spacingX','spacingY'].includes(baseId))[lo,hi]=[3,10];
+  else if(baseId==='diameter')[lo,hi]=[0.5,4];
+  else if(['jitterX','jitterY'].includes(baseId))[lo,hi]=[0,1];
+  else if(baseId==='sizeJitter')[lo,hi]=[0,15];
+  else if(baseId==='angleJitter')[lo,hi]=[0,10];
+  else if(baseId==='offset')[lo,hi]=[0.4,0.6];
+ }else if(kind==='wild'){
+  if(['spacingX','spacingY'].includes(baseId))[lo,hi]=[2,65];
+  else if(baseId==='diameter')[lo,hi]=[1,85];
+  else if(['jitterX','jitterY'].includes(baseId))[lo,hi]=[0,45];
+  else if(baseId==='sizeJitter')[lo,hi]=[0,100];
+  else if(baseId==='angleJitter')[lo,hi]=[0,180];
+  else if(baseId==='offset')[lo,hi]=[-1.5,1.5];
+  else if(baseId==='lowRate')[lo,hi]=[0,80];
+  else if(baseId==='startRate'||baseId==='midRate')[lo,hi]=[0,100];
+ }else if(kind==='full') [lo,hi]=[r.hardMin,r.hardMax];
+ lo=clamp(lo,r.hardMin,r.hardMax);hi=clamp(hi,r.hardMin,r.hardMax);
+ setRange(id,lo,hi, !['width','height'].includes(id));
+ }
+ $('rangeError').textContent='';
+}
+function randomizeAll(){
+ try{
+ const selected={};for(const [id,r] of Object.entries(ranges)){if(!r.check.checked)continue;const lo=Number(r.min.value),hi=Number(r.max.value);if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo>hi||lo<r.hardMin||hi>r.hardMax)throw Error('随机范围无效：'+id+'（最小值不能大于最大值）');selected[id]=[lo,hi]}
+ const rf=(a,b)=>a+Math.random()*(b-a);
+ const choose=(id)=>{if(!(id in selected))return;const [a,b]=selected[id],el=$(id);const step=Number(el.step);const integer=(id==='seed'||id==='width'||id==='height'||id.endsWith('Rows')||['lowMin','lowMax','pulseCount','tailLowRows','topHoldRows','vLowMin','vLowMax','vPulseCount','vTailLowRows','vTopHoldRows'].includes(id));const val=integer?Math.floor(rf(a,b+1)):Number(rf(a,b).toFixed(step===0.1?2:step===0.05?3:2));el.value=clamp(val,a,b)};
+ // 先独立生成参数；不强制尺寸小于间距，允许叠加和重叠。
+ for(const id of Object.keys(selected))if(id!=='pulseRates'&&id!=='vPulseRates')choose(id);
+ for(const prefix of ['', 'v']){
+ const cap=k=>prefix?prefix+k[0].toUpperCase()+k.slice(1):k;
+ const minId=cap('lowMin'),maxId=cap('lowMax');
+ if(num(minId)>num(maxId)){if(maxId in selected)$(maxId).value=$(minId).value;else if(minId in selected)$(minId).value=$(maxId).value;else throw Error('低密度最少值不能超过最多值：'+prefix)}
+ const rateId=cap('pulseRates');if(rateId in selected){const [a,b]=selected[rateId];const len=Math.max(1,$(rateId).value.split(/[,，\s]+/).filter(Boolean).length);const values=Array.from({length:len},()=>Math.round(rf(a,b)));$(rateId).value=values.join(',')}
+ }
+ if(Math.random()<0.999){const shapes=Array.from($('shape').options).map(o=>o.value);$('shape').value=shapes[Math.floor(Math.random()*shapes.length)]}
+ $('mode').value=Math.random()<0.5?'exact':'prob';
+ $('verticalEnabled').checked=Math.random()<0.5;syncVerticalUI();
+ $('rangeError').textContent='';render();
+ }catch(e){$('rangeError').textContent=e.message}
+}
+buildRanges();applyPreset('standard');
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>applyPreset(b.dataset.preset));
+for(const id of ['sizeJitter','angleJitter','jitterX','jitterY']){const legacy=$('random_'+id),modern=ranges[id].check;legacy.onchange=()=>modern.checked=legacy.checked;modern.onchange=()=>legacy.checked=modern.checked;}
+$('randomAll').onclick=randomizeAll;function syncVerticalUI(){$('verticalFields').style.opacity=$('verticalEnabled').checked?'1':'0.45';$('verticalFields').style.pointerEvents=$('verticalEnabled').checked?'auto':'none'}$('verticalEnabled').addEventListener('change',syncVerticalUI);syncVerticalUI();
+$('generate').onclick=render;$('reroll').onclick=()=>{$('seed').value=(Number($('seed').value)+1)||1;render()};$('reset').onclick=()=>{Object.entries(defaults).forEach(([id,v])=>$(id).value=v);$('verticalEnabled').checked=false;applyPreset('standard');for(const k of ['sizeJitter','angleJitter','jitterX','jitterY'])$('random_'+k).checked=true;syncVerticalUI();render()};$('download').onclick=()=>{render();if($('message').classList.contains('error'))return;const a=document.createElement('a');a.download=`foil_R_${canvas.width}x${canvas.height}_seed${$('seed').value}.png`;a.href=canvas.toDataURL('image/png');a.click()};render();
+</script>
+<script>
+(function(){
+'use strict';
+const $g=id=>document.getElementById(id), main=$g('canvas'), mainCtx=main.getContext('2d',{willReadFrequently:true});
+const work={r:document.createElement('canvas'),g:document.createElement('canvas'),b:document.createElement('canvas'),rgb:document.createElement('canvas')};
+const liveWork={r:document.createElement('canvas'),g:document.createElement('canvas'),b:document.createElement('canvas')};
+let active='g', busy=false, generation=0;
+const modes=[['inheritR','继承R点阵 · 同心形状渐变'],['image','上传图片（亮度通道）'],['constant','固定数值'],['linear','线性渐变'],['noise','像素随机'],['smooth','平滑噪声'],['shapeRandom','每图形随机'],['rowRandom','按行随机'],['colRandom','按列随机'],['grid','规律行列序列'],['radial','径向渐变'],['sector','扇形渐变（参考图）']];
+const defaults={r:{mode:'dot',min:0,max:255,constant:255,angle:0,period:1,tileX:1,tileY:1,wave:'pingpong',scale:90,axis:'col',sequence:'0,64,128,192,255',sample:'continuous',jitter:0,jitterMode:'pixel',seed:512,mask:false,enabled:true},g:{mode:'linear',min:0,max:255,constant:128,angle:0,period:1,tileX:1,tileY:1,wave:'pingpong',scale:90,axis:'col',sequence:'40,80,120,160,200',sample:'center',jitter:0,jitterMode:'shape',seed:1024,mask:false,enabled:true},b:{mode:'linear',min:0,max:255,constant:128,angle:90,period:1,tileX:1,tileY:1,wave:'pingpong',scale:90,axis:'row',sequence:'60,110,160,210',sample:'center',jitter:0,jitterMode:'shape',seed:2048,mask:false,enabled:true}};
+let configs=structuredClone(defaults);
+const uploadedImages={r:null,g:null,b:null};
+const inheritDefaults={edge:255,center:0,background:128,layers:16,style:'steps',curve:'linear',exponent:2,order:'normal',seed:2026};
+const inheritSettings={g:{...inheritDefaults},b:{...inheritDefaults}};const inheritPerShape={g:{},b:{}};for(const ch of ['g','b'])for(const key of Object.keys(SHAPE_LABELS))inheritPerShape[ch][key]={...inheritDefaults};let currentInheritedShape={g:'circle',b:'circle'};
+const randomFields=['min','max','constant','angle','period','tileX','tileY','scale','jitter','seed'];
+const randomLimits={min:[0,150],max:[150,255],constant:[0,255],angle:[0,360],period:[1,12],tileX:[1,8],tileY:[1,8],scale:[4,250],jitter:[0,100],seed:[1,999999]};
+const randControls={r:{},g:{},b:{}};
+function field(id,label,type='number',value='',extra=''){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${value}" ${extra}></div>`}
+function selectField(id,label,options,value){return `<div class="field"><label for="${id}">${label}</label><select id="${id}">${options.map(([v,t])=>`<option value="${v}" ${v===value?'selected':''}>${t}</option>`).join('')}</select></div>`}
+function build(){for(const ch of ['r','g','b']){
+ const p=configs[ch],prefix='gb_'+ch+'_';let html=`<div id="gb_${ch}" class="${ch==='b'?'gb-hidden':''}"><div class="grid">`;
+ if(ch==='r')html+=selectField(prefix+'mode','R通道生成方式', [['dot','点阵模式（原V6）'],...modes],p.mode); 
+ if(ch!=='r')html+=selectField(prefix+'mode','生成模式',modes,p.mode);
+ html+=`<div class="image-options" id="${prefix}imageOptions" style="display:none;grid-column:1/-1"><fieldset><legend>上传图片 · 亮度通道</legend><div class="grid"><div class="field wide"><label>选择本地图片（PNG / JPG / WebP 等）</label><input type="file" id="${prefix}imageFile" accept="image/*"><small id="${prefix}imageInfo">尚未上传图片；未上传时该通道为纯黑。</small></div><div class="field"><label>旋转角度 (°)</label><input type="number" id="${prefix}imageAngle" value="0" step="1"></div><div class="field"><label>X方向平铺次数</label><input type="number" id="${prefix}imageTileX" value="1" min="1" max="100" step="1"></div><div class="field"><label>Y方向平铺次数</label><input type="number" id="${prefix}imageTileY" value="1" min="1" max="100" step="1"></div></div><small>每个平铺单元重复同一张图片；旋转围绕单元中心，超出单元的部分裁切。像素亮度采用 Rec.709 加权计算，透明部分按黑色处理。</small></fieldset></div>`;
+ if(ch!=='r')html+=`<div class="inherit-options" id="${prefix}inheritOptions" style="display:none;grid-column:1/-1"><fieldset><legend>继承R点阵 · 每个图形的同心灰度</legend><p class="gb-note">完整复用R的图形位置、形状、大小、旋转和缺失点位。R始终保持原来的实心绘制。仅在R为点阵模式时可用。</p><div id="${prefix}shapeTabs" class="inherit-shape-tabs"></div><div class="grid">${field(prefix+'inheritEdge','外边缘灰度','number',255,'min="0" max="255"')}${field(prefix+'inheritCenter','中心灰度','number',0,'min="0" max="255"')}${field(prefix+'inheritBackground','背景灰度（通道全局）','number',128,'min="0" max="255"')}${selectField(prefix+'inheritStyle','渐变方式',[['steps','阶梯'],['smooth','平滑']],'steps')}${field(prefix+'inheritLayers','阶梯层数','number',16,'min="2" max="256" step="1"')}${selectField(prefix+'inheritCurve','渐变曲线',[['linear','线性'],['easeIn','缓入'],['easeOut','缓出'],['power','指数']],'linear')}${field(prefix+'inheritExponent','指数曲线强度','number',2,'min="0.1" max="12" step="0.1"')}${selectField(prefix+'inheritOrder','同心灰度排列',[['normal','正常顺序'],['offset','顺序循环 · 每图案随机起点'],['shuffle','完全乱序 · 每图案独立打乱']],'normal')}${field(prefix+'inheritSeed','排列随机种子','number',2026,'min="0" max="2147483647" step="1"')}</div></fieldset></div>`;
+ html+=selectField(prefix+'sample','采样方式',[['continuous','连续逐像素'],['center','R图形中心统一取样']],p.sample);
+ html+=field(prefix+'constant','固定灰度值','number',p.constant,'min="0" max="255"');
+ html+=field(prefix+'min','最小灰度值','number',p.min,'min="0" max="255"');
+ html+=field(prefix+'max','最大灰度值','number',p.max,'min="0" max="255"');
+ html+=field(prefix+'angle','渐变方向(°)','number',p.angle,'min="-360" max="360"');
+ html+=field(prefix+'period','渐变周期数','number',p.period,'min="1" max="100"');
+ html+=field(prefix+'tileX','X方向平铺次数','number',p.tileX,'min="1" max="100" step="1"');
+ html+=field(prefix+'tileY','Y方向平铺次数','number',p.tileY,'min="1" max="100" step="1"');
+ html+=selectField(prefix+'wave','渐变模式',[['once','单次'],['repeat','循环'],['pingpong','往返']],p.wave);
+ html+=field(prefix+'scale','平滑噪声尺度(px)','number',p.scale,'min="1" max="2000"');
+ html+=selectField(prefix+'axis','规律分配方向',[['row','按行'],['col','按列'],['checker','棋盘交替']],p.axis);
+ html+=`<div class="field wide">${field(prefix+'sequence','规律序列 (0～255，逗号分隔)','text',p.sequence)}</div>`;
+ html+=field(prefix+'jitter','数值扰动(±0～255)','number',p.jitter,'min="0" max="255"');
+ html+=selectField(prefix+'jitterMode','扰动单位',[['pixel','每像素'],['shape','每图形'],['row','每行'],['col','每列']],p.jitterMode);
+ html+=field(prefix+'seed','独立随机种子','number',p.seed,'min="0" max="2147483647"');
+ if(ch!=='r')html+=`<div class="field wide gb-toggles"><label><input type="checkbox" id="${prefix}mask" ${p.mask?'checked':''}> R=0时G/B清零</label></div>`;
+ html+=`</div><details style="margin-top:14px"><summary style="cursor:pointer;color:#8ed0ff;font-size:12px">🎲 ${ch.toUpperCase()}通道随机范围</summary><p class="gb-note">勾选才会在点击「随机${ch.toUpperCase()}」时修改；最小值、最大值独立设置。</p><div class="range-head"><span></span><span>参数</span><span>最小</span><span>最大</span></div>`;
+ for(const key of randomFields){const lim=randomLimits[key];html+=`<div class="range-row"><input type="checkbox" id="${prefix}rand_${key}" checked><label>${key}</label><input type="number" id="${prefix}lo_${key}" value="${lim[0]}"><input type="number" id="${prefix}hi_${key}" value="${lim[1]}"></div>`}
+ html+=`<div class="gb-actions"><button type="button" data-gbpreset="fine" data-for="${ch}">精细</button><button type="button" data-gbpreset="standard" data-for="${ch}">标准</button><button type="button" data-gbpreset="wild" data-for="${ch}">狂野</button><button type="button" data-gbpreset="full" data-for="${ch}">完全随机</button></div></details></div>`;
+ $g('gbFields').insertAdjacentHTML('beforeend',html);
+ const modeEl=$g(prefix+'mode'),imagePanel=$g(prefix+'imageOptions');
+ const syncImage=()=>{imagePanel.style.display=modeEl.value==='image'?'block':'none';if(ch!=='r')$g(prefix+'inheritOptions').style.display=modeEl.value==='inheritR'?'block':'none';};
+ modeEl.addEventListener('change',syncImage);modeEl.addEventListener('input',syncImage);syncImage();
+ const fileInput=$g(prefix+'imageFile');fileInput.addEventListener('change',async()=>{
+   const file=fileInput.files&&fileInput.files[0];if(!file)return;
+   if(!file.type.startsWith('image/')){$g(prefix+'imageInfo').textContent='文件不是图片';return;}
+   const url=URL.createObjectURL(file);const img=new Image();
+   img.onload=()=>{uploadedImages[ch]=img;URL.revokeObjectURL(url);$g(prefix+'imageInfo').textContent=`${file.name} · ${img.naturalWidth} × ${img.naturalHeight}`;regenerate();};
+   img.onerror=()=>{URL.revokeObjectURL(url);$g(prefix+'imageInfo').textContent='图片读取失败';};img.src=url;
+ });
+ for(const k of ['imageAngle','imageTileX','imageTileY'])$g(prefix+k).addEventListener('input',schedule);
+ if(ch!=='r')for(const [key,val] of Object.entries(inheritSettings[ch])){const id=prefix+'inherit'+key[0].toUpperCase()+key.slice(1);const el=$g(id);el.addEventListener('input',()=>{inheritSettings[ch][key]=el.type==='number'?Number(el.value):el.value;if(key!=='background')inheritPerShape[ch][currentInheritedShape[ch]][key]=inheritSettings[ch][key];schedule()});}
+ for(const key of Object.keys(p)){const el=$g(prefix+key);if(!el)continue;el.addEventListener('input',()=>{configs[ch][key]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;schedule()})}
+ }
+ document.querySelectorAll('[data-channel]').forEach(btn=>btn.onclick=()=>{active=btn.dataset.channel;document.querySelectorAll('[data-channel]').forEach(b=>b.classList.toggle('active',b===btn));for(const ch of ['g','b'])$g('gb_'+ch).classList.toggle('gb-hidden',ch!==active)});
+ document.querySelectorAll('[data-gbpreset]').forEach(b=>b.onclick=()=>preset(b.dataset.for,b.dataset.gbpreset));
+ $g('previewChannel').onchange=showPreview;
+ $g('randomR').onclick=()=>{if(configs.r.mode==='dot'){$g('reroll').click()}else randomChannel('r')};
+ for(const ch of ['g','b'])$g('random'+ch.toUpperCase()).onclick=()=>randomChannel(ch);
+ $g('randomGB').onclick=()=>{randomChannel('g',false);randomChannel('b')};
+ $g('randomRGB').onclick=()=>{if(configs.r.mode==='dot')$g('randomAll').click();else randomChannel('r',false);randomChannel('g',false);randomChannel('b')};
+ for(const ch of ['r','g','b','rgb'])$g('export'+ch.toUpperCase()).onclick=()=>exportChannel(ch);
+}
+function preset(ch,kind){const prefix='gb_'+ch+'_';for(const key of randomFields){let [lo,hi]=randomLimits[key];if(kind==='fine'){if(key==='jitter')[lo,hi]=[0,12];if(key==='period')[lo,hi]=[1,4];if(key==='tileX'||key==='tileY')[lo,hi]=[1,3];if(key==='scale')[lo,hi]=[80,300];}
+ if(kind==='wild'){if(key==='jitter')[lo,hi]=[0,180];if(key==='period')[lo,hi]=[1,30];if(key==='tileX'||key==='tileY')[lo,hi]=[1,16];if(key==='scale')[lo,hi]=[2,400];}
+ if(kind==='full'){[lo,hi]=key==='angle'?[-360,360]:key==='period'?[1,100]:(key==='tileX'||key==='tileY')?[1,100]:key==='scale'?[1,2000]:key==='seed'?[0,2147483647]:[0,255]}
+ $g(prefix+'lo_'+key).value=lo;$g(prefix+'hi_'+key).value=hi;}}
+function randomChannel(ch,renderAfter=true){const p=configs[ch],prefix='gb_'+ch+'_';for(const key of randomFields){if(!$g(prefix+'rand_'+key).checked)continue;const lo=Number($g(prefix+'lo_'+key).value),hi=Number($g(prefix+'hi_'+key).value);if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo>hi){alert(ch.toUpperCase()+' 随机范围无效：'+key);return}const v=lo+Math.random()*(hi-lo);p[key]=key==='scale'||key==='period'||key==='tileX'||key==='tileY'||key==='seed'||key==='constant'||key==='min'||key==='max'||key==='jitter'?Math.round(v):Number(v.toFixed(2));$g(prefix+key).value=p[key]}
+ if(ch!=='r'){const choices=modes.filter(([m])=>m!=='inheritR'||configs.r.mode==='dot');p.mode=choices[Math.floor(Math.random()*choices.length)][0];}p.wave=['once','repeat','pingpong'][Math.floor(Math.random()*3)];p.axis=['row','col','checker'][Math.floor(Math.random()*3)];p.sample=Math.random()<0.5?'center':'continuous';p.jitterMode=['pixel','shape','row','col'][Math.floor(Math.random()*4)];
+ for(const key of ['mode','wave','axis','sample','jitterMode'])$g(prefix+key).value=p[key];if(renderAfter)regenerate()}
+function hash(x,y,seed){let n=(Math.imul((x|0)^seed,374761393)+Math.imul((y|0)^seed,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296}
+function smooth(t){return t*t*(3-2*t)}
+function noise(x,y,scale,seed){let gx=x/scale,gy=y/scale,ix=Math.floor(gx),iy=Math.floor(gy),tx=smooth(gx-ix),ty=smooth(gy-iy);const a=hash(ix,iy,seed),b=hash(ix+1,iy,seed),c=hash(ix,iy+1,seed),d=hash(ix+1,iy+1,seed);return (a+(b-a)*tx)*(1-ty)+(c+(d-c)*tx)*ty}
+function channelValue(p,x,y,row,col,shapeIndex,w,h){
+ // 所有空间渐变均先映射到可重复的局部单元，1×1表示整幅图。
+ const tx=Math.max(1,Math.round(p.tileX||1)),ty=Math.max(1,Math.round(p.tileY||1));
+ const cellW=w/tx,cellH=h/ty;
+ const localX=((x/cellW)%1+1)%1*cellW,localY=((y/cellH)%1+1)%1*cellH;
+ const gx=x,gy=y;
+ if(['linear','radial','sector','smooth'].includes(p.mode)){x=localX;y=localY;w=cellW;h=cellH;}
+ const lo=Math.min(p.min,p.max),hi=Math.max(p.min,p.max),seed=p.seed|0;let t=0;
+ switch(p.mode){case 'constant':return Math.max(0,Math.min(255,p.constant));
+ case 'linear':{const a=p.angle*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a);const span=Math.max(1,Math.abs(dx)*w+Math.abs(dy)*h),z=((x-w/2)*dx+(y-h/2)*dy)/span+0.5;const q=z*Math.max(1,p.period);t=p.wave==='once'?Math.max(0,Math.min(1,q)):p.wave==='repeat'?((q%1)+1)%1:1-Math.abs((((q%2)+2)%2)-1);break}
+ case 'noise':t=hash(Math.floor(x),Math.floor(y),seed);break;
+ case 'smooth':t=noise(x,y,Math.max(1,p.scale),seed);break;
+ case 'shapeRandom':t=hash(shapeIndex,0,seed);break;
+ case 'rowRandom':t=hash(row,0,seed);break;
+ case 'colRandom':t=hash(col,0,seed);break;
+ case 'grid':{const seq=p.sequence.split(/[,，\s]+/).map(Number).filter(v=>Number.isFinite(v)&&v>=0&&v<=255);if(!seq.length)return 128;const idx=p.axis==='row'?row:p.axis==='col'?col:row+col;return seq[((idx%seq.length)+seq.length)%seq.length]}
+ case 'sector':{
+ // 参考图：以单元中心为原点，扇形由极角决定灰度；可选择循环/往返。
+ // 从正上方起沿顺时针方向扫过360°，接缝保持锐利。
+ const a=p.angle*Math.PI/180;
+ const theta=Math.atan2(y-h/2,x-w/2)-a+Math.PI/2;
+ const u=((theta/(Math.PI*2))%1+1)%1;
+ const q=u*Math.max(1,p.period);
+ t=p.wave==='once'?Math.min(1,q):p.wave==='repeat'?q%1:1-Math.abs((q%2)-1);
+ break}
+ case 'radial':{const r=Math.hypot((x-w/2)/(w/2),(y-h/2)/(h/2));const q=r*Math.max(1,p.period);t=p.wave==='once'?Math.min(1,q):p.wave==='repeat'?q%1:1-Math.abs((q%2)-1);break}
+ }
+ return lo+(hi-lo)*t;
+}
+function withJitter(p,val,x,y,row,col,idx){let u=0;if(p.jitterMode==='pixel')u=hash(Math.floor(x),Math.floor(y),p.seed+13);else if(p.jitterMode==='row')u=hash(row,0,p.seed+13);else if(p.jitterMode==='col')u=hash(col,0,p.seed+13);else u=hash(idx,0,p.seed+13);return Math.max(0,Math.min(255,Math.round(val+(u*2-1)*p.jitter)))}
+function computeImageChannel(ch,w,h){
+ const prefix='gb_'+ch+'_',out=work[ch],c=out.getContext('2d',{willReadFrequently:true});
+ out.width=w;out.height=h;c.fillStyle='#000';c.fillRect(0,0,w,h);
+ const img=uploadedImages[ch];if(!img)return;
+ const nx=Math.max(1,Math.min(100,Math.round(Number($g(prefix+'imageTileX').value)||1)));
+ const ny=Math.max(1,Math.min(100,Math.round(Number($g(prefix+'imageTileY').value)||1)));
+ const angle=(Number($g(prefix+'imageAngle').value)||0)*Math.PI/180;
+ const cw=w/nx,chh=h/ny;
+ // 在每个矩形单元中拉伸图片、绕单元中心旋转、裁切到单元边界。
+ for(let row=0;row<ny;row++)for(let col=0;col<nx;col++){
+  const x=col*cw,y=row*chh;
+  c.save();c.beginPath();c.rect(x,y,cw,chh);c.clip();
+  c.translate(x+cw/2,y+chh/2);c.rotate(angle);
+  c.drawImage(img,-cw/2,-chh/2,cw,chh);c.restore();
+ }
+ const d=c.getImageData(0,0,w,h),a=d.data;
+ for(let i=0;i<a.length;i+=4){const alpha=a[i+3]/255;const l=Math.round((0.2126*a[i]+0.7152*a[i+1]+0.0722*a[i+2])*alpha);a[i]=a[i+1]=a[i+2]=l;a[i+3]=255}
+ c.putImageData(d,0,0);
+}
+function inheritedLayerValues(p,levels,shapeIndex,ch){
+ const curve=t=>p.curve==='easeIn'?t*t:p.curve==='easeOut'?1-(1-t)*(1-t):p.curve==='power'?Math.pow(t,Math.max(.1,p.exponent)):t;
+ const values=Array.from({length:levels},(_,k)=>Math.max(0,Math.min(255,Math.round(p.edge+(p.center-p.edge)*curve(k/(levels-1))))));
+ if(p.order==='normal')return values;
+ // 每个图案、每个通道的乱序均由固定种子独立决定，重绘与导出结果保持一致。
+ let state=(Math.imul((Number(p.seed)||0)>>>0,1664525)^Math.imul(shapeIndex+1,2246822519)^(ch==='g'?0x9e3779b9:0x85ebca6b))>>>0;
+ const next=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return(state>>>0)/4294967296};
+ if(p.order==='offset'){
+   const shift=Math.floor(next()*levels);
+   return values.map((_,k)=>values[(k+shift)%levels]);
+ }
+ if(p.order==='shuffle'){
+   for(let k=levels-1;k>0;k--){const j=Math.floor(next()*(k+1));[values[k],values[j]]=[values[j],values[k]]}
+ }
+ return values;
+}
+function drawInheritedChannel(ch,w,h){
+ const base=inheritSettings[ch],out=work[ch];out.width=w;out.height=h;
+ const c=out.getContext('2d',{willReadFrequently:true});
+ const bg=Math.max(0,Math.min(255,Math.round(base.background)));
+ c.fillStyle=`rgb(${bg},${bg},${bg})`;c.fillRect(0,0,w,h);
+ // 乱序需要明确的离散层：启用随机排列时，自动使用阶梯层数。
+ for(let i=0;i<foilShapes.length;i++){
+   const sh=foilShapes[i],p=inheritPerShape[ch][sh.shape]||base;const levels=p.order!=='normal'?Math.max(2,Math.min(256,Math.round(p.layers))):p.style==='smooth'?Math.max(96,Math.min(256,Math.ceil(256/Math.max(1,foilShapes.length/1500)))):Math.max(2,Math.min(256,Math.round(p.layers)));if(!(sh.diameter>0))continue;
+   const values=inheritedLayerValues(p,levels,i,ch);
+   for(let k=0;k<levels;k++){
+     const scale=1-k/levels;
+     const value=values[k];
+     c.fillStyle=`rgb(${value},${value},${value})`;
+     drawShape(sh.x,sh.y,sh.diameter*scale,sh.angle,sh.shape,c);
+   }
+ }
+}
+function computeChannel(ch,rData,w,h){if(configs[ch].mode==='inheritR'){if(configs.r.mode==='dot')drawInheritedChannel(ch,w,h);else{const out=work[ch];out.width=w;out.height=h;const c=out.getContext('2d');c.fillStyle='#808080';c.fillRect(0,0,w,h)}return}if(configs[ch].mode==='image'){computeImageChannel(ch,w,h);return}const p=configs[ch],out=work[ch];out.width=w;out.height=h;const c=out.getContext('2d',{willReadFrequently:true});const img=c.createImageData(w,h),data=img.data;const sx=Math.max(1,Number($g('spacingX').value)),sy=Math.max(1,Number($g('spacingY').value)),margin=Number($g('margin').value),off=Number($g('offset').value);
+ const needShapes=ch!=='r'&&(p.sample==='center'||['shapeRandom'].includes(p.mode)||p.jitterMode==='shape');
+ if(needShapes){ // 连续角度场作为背景；图形中心用原始R形状几何覆盖。
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const row=Math.round((y-margin)/sy),col=Math.round((x-margin-(row%2)*off*sx)/sx),v=withJitter(p,channelValue(p,x,y,row,col,row*100000+col,w,h),x,y,row,col,row*100000+col),i=(y*w+x)*4;data[i]=data[i+1]=data[i+2]=v;data[i+3]=255}
+   c.putImageData(img,0,0);
+   for(let i=0;i<foilShapes.length;i++){const sh=foilShapes[i],row=Math.round((sh.y-margin)/sy),col=Math.round((sh.x-margin-(row%2)*off*sx)/sx);let v=withJitter(p,channelValue(p,sh.x,sh.y,row,col,i,w,h),sh.x,sh.y,row,col,i);c.fillStyle=`rgb(${v},${v},${v})`;drawShape(sh.x,sh.y,sh.diameter,sh.angle,sh.shape,c)}
+   if(p.mask){const d=c.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=4)if(rData[i]===0){d.data[i]=d.data[i+1]=d.data[i+2]=0}c.putImageData(d,0,0)}
+ }else{
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const row=Math.round((y-margin)/sy),col=Math.round((x-margin-(row%2)*off*sx)/sx),idx=row*100000+col;const v=p.mask&&rData[(y*w+x)*4]===0?0:withJitter(p,channelValue(p,x,y,row,col,idx,w,h),x,y,row,col,idx),i=(y*w+x)*4;data[i]=data[i+1]=data[i+2]=v;data[i+3]=255}c.putImageData(img,0,0)
+ }
+}
+function showPreview(){
+ const ch=$g('previewChannel').value;
+ for(const [target,source] of [[$g('rgbPreview'),work.rgb],[$g('channelPreview'),liveWork[ch].width?liveWork[ch]:work[ch]]]){
+  if(!source.width)return;
+  if(target.width!==source.width)target.width=source.width;
+  if(target.height!==source.height)target.height=source.height;
+  target.getContext('2d',{alpha:false}).drawImage(source,0,0);
+ }
+ $g('channelPreviewTitle').textContent=ch.toUpperCase()+' · 当前编辑通道';
+}
+let explicitGeneration=false;function regenerate(){if(!explicitGeneration)return;if(busy){pendingRegenerate=true;return;}busy=true;try{render();if($g('message').classList.contains('error'))return;const w=main.width,h=main.height;work.r.width=work.g.width=work.b.width=work.rgb.width=w;work.r.height=work.g.height=work.b.height=work.rgb.height=h;const rc=work.r.getContext('2d',{willReadFrequently:true});rc.drawImage(main,0,0);if(configs.r.mode!=='dot'){computeChannel('r',null,w,h);$g('message').textContent='生成成功。R使用通用灰度模式，G/B独立计算。'}const rData=work.r.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;computeChannel('g',rData,w,h);computeChannel('b',rData,w,h);if(configs.r.mode!=='dot'&&(configs.g.mode==='inheritR'||configs.b.mode==='inheritR')){$g('message').textContent+=' 注意：继承R图形需要R处于点阵模式；当前继承通道暂以128灰度显示。'}
+ const gd=work.g.getContext('2d').getImageData(0,0,w,h).data,bd=work.b.getContext('2d').getImageData(0,0,w,h).data,combined=work.rgb.getContext('2d').createImageData(w,h);
+ for(let i=0;i<combined.data.length;i+=4){combined.data[i]=rData[i];combined.data[i+1]=gd[i];combined.data[i+2]=bd[i];combined.data[i+3]=255}work.rgb.getContext('2d').putImageData(combined,0,0);for(const c of ['r','g','b']){liveWork[c].width=w;liveWork[c].height=h;liveWork[c].getContext('2d').drawImage(work[c],0,0)}showPreview();const status=$g('commitStatus');if(status)status.textContent='RGB与动态预览已生成';window.dispatchEvent(new Event('foil:updated'));
+ }catch(err){$g('message').textContent='G/B生成失败：'+err.message;$g('message').className='info error';console.error(err)}finally{busy=false;if(pendingRegenerate){pendingRegenerate=false;clearTimeout(timer);timer=setTimeout(()=>{explicitGeneration=true;regenerate();explicitGeneration=false},0)}}}
+let timer,pendingRegenerate=false,liveTimer=null,liveBusy=false,livePending=false;
+// Preview the edited channel without changing the committed RGB texture or foil preview.
+function updateLiveChannel(){
+ if(liveBusy){livePending=true;return;}liveBusy=true;
+ const saved={r:work.r,g:work.g,b:work.b};
+ try{
+   const ch=$g('previewChannel').value;
+   if(ch==='r'||configs[ch].mode==='inheritR'){
+     render();
+     if($g('message').classList.contains('error'))return;
+   }
+   const w=Number($g('width').value),h=Number($g('height').value);
+   if(!Number.isFinite(w)||!Number.isFinite(h)||w<64||h<64||w*h>35000000)return;
+   if(ch==='r'&&configs.r.mode==='dot'){
+     liveWork.r.width=w;liveWork.r.height=h;
+     liveWork.r.getContext('2d').drawImage(main,0,0);
+   }else{
+     // Route drawing to the scratch canvas only. Committed work canvases stay intact.
+     work[ch]=liveWork[ch];
+     if(ch==='r')computeChannel('r',null,w,h);
+     else{
+       let rData;
+       if(configs[ch].mode==='inheritR'||configs[ch].mask){
+         if(configs.r.mode==='dot'){
+           const scratch=document.createElement('canvas');scratch.width=w;scratch.height=h;
+           scratch.getContext('2d').drawImage(main,0,0);
+           rData=scratch.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+         }else{
+           const originalR=work.r;work.r=liveWork.r;
+           try{computeChannel('r',null,w,h);rData=liveWork.r.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;}finally{work.r=originalR;}
+         }
+       }
+       computeChannel(ch,rData,w,h);
+     }
+   }
+   showPreview();
+   const status=$g('commitStatus');if(status)status.textContent='通道已更新 · RGB待生成';
+ }catch(e){console.error('单通道预览更新失败',e);const status=$g('commitStatus');if(status)status.textContent='预览错误：'+e.message;}
+ finally{
+   work.r=saved.r;work.g=saved.g;work.b=saved.b;
+   liveBusy=false;if(livePending){livePending=false;schedule();}
+ }
+}
+function schedule(){clearTimeout(liveTimer);liveTimer=setTimeout(updateLiveChannel,120)}
+function exportChannel(ch){if(!work[ch].width)return;const canvas=work[ch],a=document.createElement('a');a.download=`foil_${ch.toUpperCase()}_${canvas.width}x${canvas.height}.png`;a.href=canvas.toDataURL('image/png');a.click()}
+build();
+// 复用V6原有的R点阵功能与随机范围系统，并在R变化后同步重算G/B。
+for(const id of ['generate','reroll','randomAll','reset']){const btn=$g(id),old=btn.onclick;btn.onclick=function(e){if(old)old.call(this,e);if(id==='reset'){configs=structuredClone(defaults);for(const ch of ['r','g','b'])for(const [k,v] of Object.entries(configs[ch])){const el=$g('gb_'+ch+'_'+k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v}}}if(id==='generate'){explicitGeneration=true;try{regenerate()}finally{explicitGeneration=false}}}}
+$g('download').onclick=()=>exportChannel('rgb');
+document.querySelectorAll('.side input,.side select').forEach(el=>{el.addEventListener('input',schedule);el.addEventListener('change',schedule)});document.querySelectorAll('.side button').forEach(el=>el.addEventListener('click',()=>setTimeout(schedule,0)));
+// 初次载入仍生成一张预览，此后必须手动点击生成。
+explicitGeneration=true;regenerate();explicitGeneration=false;
+function syncInheritedShapeTabs(){
+ for(const ch of ['g','b']){
+  const host=document.getElementById('gb_'+ch+'_shapeTabs');if(!host)continue;
+  const box=document.getElementById('gb_'+ch+'_inheritOptions');
+  const grid=box.querySelector('fieldset > .grid');
+  // The original single-shape controls remain only for the global background.
+  for(const child of grid.children){if(!child.querySelector('[id$="inheritBackground"]'))child.style.display='none';}
+  host.classList.add('shape-card-list');host.innerHTML='';
+  const shapes=activeShapes();
+  if(!shapes.length){host.textContent='请先在 R 通道的「点阵图案」中勾选至少一种图案。';continue;}
+  const fields=[
+   ['edge','外边缘灰度','number',0,255,1],['center','中心灰度','number',0,255,1],
+   ['layers','阶梯层数','number',2,256,1],['exponent','指数曲线强度','number',0.1,12,0.1],
+   ['seed','独立随机种子','number',0,2147483647,1]
+  ];
+  const enums={style:[['steps','阶梯'],['smooth','平滑']],curve:[['linear','线性'],['easeIn','缓入'],['easeOut','缓出'],['power','指数']],order:[['normal','正常顺序'],['offset','随机起点（逐图案实例）'],['shuffle','完全乱序（逐图案实例）']]};
+  for(const shape of shapes){
+   const cfg=inheritPerShape[ch][shape];const card=document.createElement('details');card.className='inherit-shape-card';card.open=true;
+   const title=document.createElement('summary');title.textContent=SHAPE_LABELS[shape]+' · 独立渐变设置';card.append(title);
+   const content=document.createElement('div');content.className='inherit-shape-fields';card.append(content);
+   function add(label,key,kind,options){const wrap=document.createElement('label');wrap.textContent=label;const el=document.createElement(kind==='select'?'select':'input');if(kind==='select'){for(const [v,t] of options){const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)}}else{el.type='number';el.min=options[0];el.max=options[1];el.step=options[2]}el.value=cfg[key];const update=()=>{cfg[key]=kind==='select'?el.value:Number(el.value);schedule()};el.addEventListener('input',update);el.addEventListener('change',update);wrap.append(el);content.append(wrap)}
+   add('灰度排列','order','select',enums.order);add('渐变方式','style','select',enums.style);
+   add('渐变曲线','curve','select',enums.curve);
+   for(const [key,label,type,min,max,step] of fields)add(label,key,type,[min,max,step]);
+   host.append(card);
+  }
+ }
+}
+const perShapeCss=document.createElement('style');perShapeCss.textContent=`
+.shape-card-list{display:block!important}.inherit-shape-card{border:1px solid #526985;border-radius:9px;margin:10px 0;background:#1c2b3d;overflow:hidden}
+.inherit-shape-card summary{padding:10px 12px;font-weight:700;cursor:pointer;background:#2a3e55;color:#f2f8ff}
+.inherit-shape-fields{padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.inherit-shape-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#c9d8e8}
+.inherit-shape-fields input,.inherit-shape-fields select{width:100%;box-sizing:border-box;padding:7px;border-radius:5px;background:#101c2c;color:white;border:1px solid #526985}
+`;document.head.append(perShapeCss);
+window.syncInheritedShapeTabs=syncInheritedShapeTabs;
+buildShapeManager();syncInheritedShapeTabs();
+
+})();
+</script>
+<script>
+// V8: 三个真正独立的参数页签；切换页签时同步切换通道预览。
+(function(){
+ const side=document.querySelector('.side');
+ const subtitle=side.querySelector('.sub');
+ const nav=document.createElement('nav');nav.className='channel-tabs';nav.innerHTML='<button class="channel-tab active" data-page="r">R · 反光强度</button><button class="channel-tab" data-page="g">G · X角度</button><button class="channel-tab" data-page="b">B · Y角度</button>';
+ subtitle.after(nav);
+ const pages={};
+ for(const ch of ['r','g','b']){const section=document.createElement('section');section.className='channel-page'+(ch==='r'?' active':'');section.id='channel-page-'+ch;section.innerHTML='<h2>'+({r:'R 通道 · 点阵与反光强度',g:'G 通道 · X方向反光角度',b:'B 通道 · Y方向反光角度'}[ch])+'</h2>';nav.after(section);pages[ch]=section}
+ // 把原有R编辑器的所有设置移动到R页签，保留全部事件与状态。
+ const gb=document.getElementById('gbEditor');
+ const sections=[...side.children].filter(el=>el.tagName==='FIELDSET'||el.id==='randomRanges'||el.classList.contains('buttons')||el.tagName==='DETAILS');
+ sections.forEach(el=>pages.r.append(el));
+ // GB编辑器已经包含全部参数与独立随机范围，拆为两个真正独立的页签。
+ const g=document.getElementById('gb_g'),b=document.getElementById('gb_b'),r=document.getElementById('gb_r');
+ if(r){r.classList.remove('gb-hidden');pages.r.prepend(r)}
+ if(g)pages.g.append(g);
+ if(b){b.classList.remove('gb-hidden');pages.b.append(b)}
+ // R 点阵参数只在点阵模式显示；切换到角度场模式时保留原参数。
+ const dotSections=[...pages.r.children].filter(el=>el!==r&&el.tagName!=='H2');
+ const dotWrap=document.createElement('div');dotWrap.id='rDotSettings';dotSections.forEach(el=>dotWrap.append(el));pages.r.append(dotWrap);
+ const rMode=document.getElementById('gb_r_mode');
+ const rFields=[...r.querySelectorAll(':scope > .grid > .field')].filter(el=>!el.contains(rMode));
+ const rRandom=[...r.querySelectorAll('details')];
+ function syncRMode(){const isDot=rMode.value==='dot',isImage=rMode.value==='image';dotWrap.style.display=isDot?'':'none';rFields.forEach(el=>el.style.display=(isDot||isImage)?'none':'');rRandom.forEach(el=>el.style.display=(isDot||isImage)?'none':'');const imagePanel=document.getElementById('gb_r_imageOptions');if(imagePanel)imagePanel.style.display=isImage?'block':'none';}
+ rMode.addEventListener('change',syncRMode);rMode.addEventListener('input',syncRMode);syncRMode();
+ const note=gb.querySelector('.gb-note');if(note){const n=note.cloneNode(true);pages.g.append(n);pages.b.append(n.cloneNode(true))}
+ const actions=gb.querySelector('.gb-actions');
+ // R随机按钮根据模式随机对应的参数体系。
+ const shared=document.createElement('div');shared.className='channel-toolbar';
+ for(const [ch,label] of [['r','随机R'],['g','随机G'],['b','随机B']]){const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.addEventListener('click',()=>{if(ch==='r'&&rMode.value!=='dot'){const modeBefore=rMode.value;document.getElementById('gb_r_mode').value=modeBefore;document.getElementById('randomR').click();}else document.getElementById('random'+ch.toUpperCase()).click()});shared.append(btn)}
+ const all=document.createElement('button');all.type='button';all.textContent='全部随机';all.onclick=()=>document.getElementById('randomRGB').click();shared.append(all);
+ nav.after(shared);
+ gb.style.display='none';
+ // 左侧RGB合成图始终可见，当前页签只切换右侧通道图。
+ const select=document.getElementById('previewChannel');
+ function switchPage(ch){
+   nav.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===ch));
+   Object.entries(pages).forEach(([key,p])=>p.classList.toggle('active',key===ch));
+   if(ch==='g'||ch==='b'){const old=gb.querySelector('[data-channel="'+ch+'"]');if(old)old.click()}
+   select.value=ch;select.dispatchEvent(new Event('change'));schedule();
+ }
+ nav.querySelectorAll('[data-page]').forEach(btn=>btn.addEventListener('click',()=>switchPage(btn.dataset.page)));
+ const stage=document.querySelector('.stage');const hint=document.createElement('div');hint.className='preview-note';hint.textContent='切换左侧 R / G / B 页签时，右侧左窗口始终显示RGB合成图，右窗口显示当前编辑的通道图。';stage.insertBefore(hint,stage.querySelector('.preview'));
+ switchPage('r');
+})();
+</script><div id="shapeModal" class="shape-modal" hidden><div class="shape-dialog"><div class="shape-head"><h2>自定义点阵形状</h2><button type="button" id="closeShapeEditor">关闭 ×</button></div><p class="shape-help">单击添加尖角，拖动新节点拉出曲线控制柄。拖动节点或控制柄调整；双击节点切换类型；点击轮廓插入节点；右键删除。路径自动闭合。</p><div class="shape-layout"><div><canvas id="shapeCanvas" width="480" height="480"></canvas><div class="shape-actions"><label style="display:flex;align-items:center;gap:5px">节点类型 <select id="shapeNodeType"><option value="corner">尖角</option><option value="smooth">平滑</option><option value="symmetric">对称</option></select></label><button type="button" id="shapeStraight">控制柄归零（直线）</button><button type="button" id="shapeStar">五角星模板</button><button type="button" id="shapeSquare">方形模板</button><button type="button" id="shapeClear">清空顶点</button><button type="button" id="shapeUndo">撤销顶点</button></div></div><div><div class="shape-field"><label>导入 SVG（支持曲线 path、polygon、rect、ellipse）</label><input type="file" id="shapeSvg" accept=".svg,image/svg+xml"></div><div class="shape-field"><label>导入形状 JSON</label><input type="file" id="shapeJson" accept=".json,application/json"></div><div class="shape-actions"><button type="button" id="shapeExport">导出形状 JSON</button><button type="button" id="shapeApply" class="primary">应用到 R 点阵</button></div><p id="shapeStatus" class="shape-help"></p><h3>单图形预览</h3><div class="shape-samples"><div><canvas id="shapeR" width="150" height="150"></canvas><small>R 实心</small></div><div><canvas id="shapeG" width="150" height="150"></canvas><small>G 同心</small></div><div><canvas id="shapeB" width="150" height="150"></canvas><small>B 同心</small></div></div><p class="shape-help">支持三次贝塞尔编辑及单轮廓 SVG 曲线导入。复合路径、孔洞及 SVG transform 暂不支持。G/B相似形渐变适合以中心为星形的轮廓，复杂凹形可能出现层间覆盖。</p></div></div></div></div><script>
+(function(){
+const el=id=>document.getElementById(id),modal=el('shapeModal'),canvas=el('shapeCanvas'),c=canvas.getContext('2d');
+const clone=p=>JSON.parse(JSON.stringify(p));
+const node=(x,y,type='corner')=>({x,y,type,in:{x:0,y:0},out:{x:0,y:0}});
+let points=customPolygon.map(clone),selected=-1,drag=null,down=null;
+const px=p=>({x:240+p.x*196,y:240+p.y*196}),unit=(x,y)=>({x:(x-240)/196,y:(y-240)/196});
+const length=p=>Math.hypot(p.x,p.y),near=(a,b,d=10)=>Math.hypot(a.x-b.x,a.y-b.y)<d;
+function path(t,r=196,cx=240,cy=240){t.moveTo(cx+points[0].x*r,cy+points[0].y*r);for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];if(length(a.out)+length(b.in)>1e-9)t.bezierCurveTo(cx+(a.x+a.out.x)*r,cy+(a.y+a.out.y)*r,cx+(b.x+b.in.x)*r,cy+(b.y+b.in.y)*r,cx+b.x*r,cy+b.y*r);else t.lineTo(cx+b.x*r,cy+b.y*r)}t.closePath()}
+function paint(){c.clearRect(0,0,480,480);c.strokeStyle='#364254';c.lineWidth=1;for(let i=0;i<=12;i++){let z=i*40;c.beginPath();c.moveTo(z,0);c.lineTo(z,480);c.moveTo(0,z);c.lineTo(480,z);c.stroke()}c.strokeStyle='#fb6577';c.beginPath();c.moveTo(232,240);c.lineTo(248,240);c.moveTo(240,232);c.lineTo(240,248);c.stroke();if(points.length){c.beginPath();if(points.length>=3)path(c);else points.forEach((p,i)=>{const q=px(p);i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y)});c.fillStyle='#e8edf21c';if(points.length>=3)c.fill();c.strokeStyle='#83d8ff';c.lineWidth=2;c.stroke();points.forEach((p,i)=>{const q=px(p),active=i===selected;if(active){for(const k of ['in','out']){const h=px({x:p.x+p[k].x,y:p.y+p[k].y});if(length(p[k])>1e-6){c.beginPath();c.moveTo(q.x,q.y);c.lineTo(h.x,h.y);c.strokeStyle='#ffb454';c.lineWidth=1;c.stroke();c.fillStyle='#ffb454';c.fillRect(h.x-4,h.y-4,8,8)}}}c.beginPath();c.arc(q.x,q.y,active?6:4.5,0,Math.PI*2);c.fillStyle=active?'#ffb454':'#fff';c.fill()})}el('shapeNodeType').value=selected>=0?points[selected].type:'corner';paintSamples()}
+function drawSample(id,edge,center,bg,steps){const a=el(id),t=a.getContext('2d');t.fillStyle=`rgb(${bg},${bg},${bg})`;t.fillRect(0,0,150,150);if(points.length<3)return;for(let i=0;i<steps;i++){const depth=i/(steps-1),r=60*(1-depth),v=Math.round(edge+(center-edge)*depth);t.fillStyle=`rgb(${v},${v},${v})`;t.beginPath();path(t,r,75,75);t.fill()}}
+function paintSamples(){drawSample('shapeR',255,255,0,2);drawSample('shapeG',255,0,128,24);drawSample('shapeB',0,255,128,24)}
+function pos(e){const rect=canvas.getBoundingClientRect();return{x:(e.clientX-rect.left)*480/rect.width,y:(e.clientY-rect.top)*480/rect.height}}
+function bezier(a,b,t){const u=1-t;return{x:u*u*u*a.x+3*u*u*t*(a.x+a.out.x)+3*u*t*t*(b.x+b.in.x)+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*(a.y+a.out.y)+3*u*t*t*(b.y+b.in.y)+t*t*t*b.y}}
+function split(i,t){const a=points[i],b=points[(i+1)%points.length];const p0={x:a.x,y:a.y},p1={x:a.x+a.out.x,y:a.y+a.out.y},p2={x:b.x+b.in.x,y:b.y+b.in.y},p3={x:b.x,y:b.y};const mix=(a,b)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});const q0=mix(p0,p1),q1=mix(p1,p2),q2=mix(p2,p3),r0=mix(q0,q1),r1=mix(q1,q2),m=mix(r0,r1);a.out={x:q0.x-p0.x,y:q0.y-p0.y};b.in={x:q2.x-p3.x,y:q2.y-p3.y};const n=node(m.x,m.y,'smooth');n.in={x:r0.x-m.x,y:r0.y-m.y};n.out={x:r1.x-m.x,y:r1.y-m.y};points.splice(i+1,0,n);return i+1}
+function handleDrag(p,k,v){p[k]={...v};if(p.type==='symmetric')p[k==='in'?'out':'in']={x:-v.x,y:-v.y};else if(p.type==='smooth'){const other=k==='in'?'out':'in',old=length(p[other]),len=length(v);if(len>1e-8)p[other]={x:-v.x/len*old,y:-v.y/len*old}}}
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;const q=pos(e);down=q;const p=points[selected];if(p){for(const k of ['in','out'])if(length(p[k])>1e-6&&near(q,px({x:p.x+p[k].x,y:p.y+p[k].y}),11)){drag={kind:'handle',index:selected,k};canvas.setPointerCapture(e.pointerId);return}}const hit=points.findIndex(p=>near(q,px(p),12));if(hit>=0){selected=hit;drag={kind:'node',index:hit};canvas.setPointerCapture(e.pointerId);paint();return}if(points.length>=3){let best=null,d=10;for(let i=0;i<points.length;i++){for(let j=0;j<=40;j++){const t=j/40,v=px(bezier(points[i],points[(i+1)%points.length],t)),z=Math.hypot(q.x-v.x,q.y-v.y);if(z<d){d=z;best={i,t}}}}if(best&&best.t>.01&&best.t<.99){selected=split(best.i,best.t);drag={kind:'node',index:selected};canvas.setPointerCapture(e.pointerId);paint();return}}const v=unit(q.x,q.y);points.push(node(v.x,v.y));selected=points.length-1;drag={kind:'create',index:selected};canvas.setPointerCapture(e.pointerId);paint()});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const q=pos(e),v=unit(q.x,q.y),p=points[drag.index];if(drag.kind==='node'){p.x=v.x;p.y=v.y}else if(drag.kind==='handle'){handleDrag(p,drag.k,{x:v.x-p.x,y:v.y-p.y})}else if(drag.kind==='create'){const dx=v.x-p.x,dy=v.y-p.y;if(Math.hypot(dx,dy)>.015){p.type='smooth';p.out={x:dx,y:dy};p.in={x:-dx,y:-dy}}}paint()});
+function release(){drag=null;down=null}canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
+canvas.addEventListener('dblclick',e=>{const q=pos(e),i=points.findIndex(p=>near(q,px(p),12));if(i<0)return;selected=i;const p=points[i];p.type=p.type==='corner'?'smooth':p.type==='smooth'?'symmetric':'corner';if(p.type!=='corner'){const v=length(p.out)>1e-7?p.out:{x:-p.in.x,y:-p.in.y};if(length(v)<1e-7){p.out={x:.15,y:0};p.in={x:-.15,y:0}}else if(p.type==='symmetric')p.in={x:-v.x,y:-v.y};else{const len=length(p.in),l=length(v);p.in={x:-v.x/l*len,y:-v.y/l*len}}}paint()});
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();const q=pos(e),hit=points.findIndex(p=>near(q,px(p),12));if(hit>=0&&points.length>3){points.splice(hit,1);selected=-1;paint()}});
+el('shapeNodeType').onchange=e=>{if(selected<0)return;const p=points[selected];p.type=e.target.value;if(p.type==='symmetric'){const v=length(p.out)>1e-7?p.out:{x:-p.in.x,y:-p.in.y};p.out={...v};p.in={x:-v.x,y:-v.y}}else if(p.type==='smooth'){const v=length(p.out)>1e-7?p.out:{x:-p.in.x,y:-p.in.y};const len=length(p.in),l=length(v);if(l>1e-8)p.in={x:-v.x/l*len,y:-v.y/l*len}}paint()};
+el('shapeStraight').onclick=()=>{if(selected<0)return;points[selected].in={x:0,y:0};points[selected].out={x:0,y:0};points[selected].type='corner';paint()};
+el('openShapeEditor').onclick=()=>{points=customPolygon.map(clone);selected=-1;modal.hidden=false;paint()};el('closeShapeEditor').onclick=()=>modal.hidden=true;modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')modal.hidden=true;if(modal.hidden||!['Delete','Backspace'].includes(e.key)||e.target.matches('input,textarea'))return;if(selected>=0&&points.length>3){points.splice(selected,1);selected=-1;paint()}});
+el('shapeStar').onclick=()=>{points=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?.43:1;return node(Math.cos(a)*r,Math.sin(a)*r)});selected=-1;paint()};el('shapeSquare').onclick=()=>{points=[node(-1,-1),node(1,-1),node(1,1),node(-1,1)];selected=-1;paint()};el('shapeClear').onclick=()=>{points=[];selected=-1;paint()};el('shapeUndo').onclick=()=>{points.pop();selected=-1;paint()};
+function status(s){el('shapeStatus').textContent=s}
+el('shapeApply').onclick=()=>{try{customPolygon=normalizedPolygon(points);points=customPolygon.map(clone);el('shape').value='custom';modal.hidden=true;status('贝塞尔形状已应用，请点击生成更新预览')}catch(e){status(e.message)}};
+function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+el('shapeExport').onclick=()=>{try{download('foil_bezier_shape.json',JSON.stringify({version:2,nodes:normalizedPolygon(points)},null,2),'application/json')}catch(e){status(e.message)}};
+el('shapeJson').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const o=JSON.parse(await f.text());points=normalizedPolygon(Array.isArray(o)?o:(o.nodes||o.points));selected=-1;paint();status('JSON 已载入')}catch(err){status('JSON 导入失败：'+err.message)}e.target.value=''};
+function svgNodes(txt){const doc=new DOMParser().parseFromString(txt,'image/svg+xml');if(doc.querySelector('parsererror'))throw Error('SVG格式错误');const shapes=[...doc.querySelectorAll('polygon,polyline,rect,path,circle,ellipse')];if(shapes.length!==1)throw Error('SVG需包含且仅包含一个轮廓');const n=shapes[0],tag=n.localName;let ps=[];
+if(n.hasAttribute('transform')||n.closest('[transform]'))throw Error('请先展开SVG transform');
+if(tag==='polygon'||tag==='polyline'){const nums=(n.getAttribute('points')||'').match(/[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[];for(let i=0;i+1<nums.length;i+=2)ps.push(node(+nums[i],+nums[i+1]))}
+else if(tag==='rect'){const x=+(n.getAttribute('x')||0),y=+(n.getAttribute('y')||0),w=+(n.getAttribute('width')||0),h=+(n.getAttribute('height')||0);ps=[node(x,y),node(x+w,y),node(x+w,y+h),node(x,y+h)]}
+else if(tag==='circle'||tag==='ellipse'){const cx=+(n.getAttribute('cx')||0),cy=+(n.getAttribute('cy')||0),rx=+(n.getAttribute(tag==='circle'?'r':'rx')||0),ry=tag==='circle'?rx:+(n.getAttribute('ry')||0),k=.55228474983;ps=[node(cx+rx,cy,'smooth'),node(cx,cy+ry,'smooth'),node(cx-rx,cy,'smooth'),node(cx,cy-ry,'smooth')];ps[0].out={x:0,y:k*ry};ps[0].in={x:0,y:-k*ry};ps[1].out={x:-k*rx,y:0};ps[1].in={x:k*rx,y:0};ps[2].out={x:0,y:-k*ry};ps[2].in={x:0,y:k*ry};ps[3].out={x:k*rx,y:0};ps[3].in={x:-k*rx,y:0}}
+else{const d=n.getAttribute('d')||'',ts=d.match(/[a-zA-Z]|[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?/g)||[];let i=0,cmd='',x=0,y=0,sx=0,sy=0,prevC=null,prevQ=null,closed=false;const isCmd=z=>/^[a-zA-Z]$/.test(z||''),read=()=>{if(i>=ts.length||isCmd(ts[i]))throw Error('SVG路径坐标不完整');return +ts[i++]};while(i<ts.length){if(isCmd(ts[i]))cmd=ts[i++];if(!cmd)throw Error('SVG路径缺少指令');const C=cmd.toUpperCase(),rel=cmd!==C,coord=()=>{const a=read(),b=read();return{x:rel?x+a:a,y:rel?y+b:b}};if(C==='Z'){closed=true;x=sx;y=sy;cmd='';continue}if(!'MLHVCSQT'.includes(C))throw Error('暂不支持SVG指令 '+cmd+'，请先转换为三次贝塞尔');if(C==='M'){const p=coord();x=p.x;y=p.y;sx=x;sy=y;if(ps.length)throw Error('不支持多个子路径');ps.push(node(x,y));cmd=rel?'l':'L';prevC=prevQ=null;continue}if(!ps.length)throw Error('路径必须以M开始');let end,c1=null,c2=null,q=null;
+if(C==='L')end=coord();else if(C==='H'){const a=read();end={x:rel?x+a:a,y}}else if(C==='V'){const a=read();end={x,y:rel?y+a:a}}else if(C==='C'){c1=coord();c2=coord();end=coord()}else if(C==='S'){c1=prevC?{x:2*x-prevC.x,y:2*y-prevC.y}:{x,y};c2=coord();end=coord()}else if(C==='Q'){q=coord();end=coord();c1={x:x+2*(q.x-x)/3,y:y+2*(q.y-y)/3};c2={x:end.x+2*(q.x-end.x)/3,y:end.y+2*(q.y-end.y)/3}}else if(C==='T'){q=prevQ?{x:2*x-prevQ.x,y:2*y-prevQ.y}:{x,y};end=coord();c1={x:x+2*(q.x-x)/3,y:y+2*(q.y-y)/3};c2={x:end.x+2*(q.x-end.x)/3,y:end.y+2*(q.y-end.y)/3}}
+const prev=ps[ps.length-1];if(c1)prev.out={x:c1.x-x,y:c1.y-y};const p=node(end.x,end.y,c1?'smooth':'corner');if(c2)p.in={x:c2.x-end.x,y:c2.y-end.y};ps.push(p);x=end.x;y=end.y;prevC=(C==='C'||C==='S')?c2:null;prevQ=(C==='Q'||C==='T')?q:null;
+}if(ps.length>2&&near({x:ps[0].x,y:ps[0].y},{x:ps.at(-1).x,y:ps.at(-1).y},1e-5)){const last=ps.pop();ps[0].in=last.in}if(!closed)throw Error('SVG path需以Z闭合')}
+return normalizedPolygon(ps)}
+el('shapeSvg').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;points=svgNodes(await f.text());selected=-1;paint();status('SVG贝塞尔轮廓已导入')}catch(err){status('SVG导入失败：'+err.message)}e.target.value=''};
+})();
+</script><script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),view=$('foilEffectCanvas'),gl=view.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+if(!gl){$('foilStatus').textContent='当前浏览器不支持WebGL2，无法启动闪膜效果预览。';return;}
+const vert=`#version 300 es
+in vec2 a_pos;
+void main(){gl_Position=vec4(a_pos,0.0,1.0);}`;
+const frag=`#version 300 es
+precision highp float;
+uniform sampler2D u_control;
+uniform sampler2D u_palette;
+uniform vec2 u_res;
+uniform vec2 u_tilt;
+uniform vec2 u_tol;
+uniform float u_matchMode;
+uniform float u_intensity;
+uniform float u_offset;
+uniform vec2 u_spatial;
+uniform vec2 u_angle;
+uniform vec3 u_tint;
+uniform float u_tintAlpha;
+uniform vec3 u_bg;
+uniform float u_corner;
+out vec4 outColor;
+float sm(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}
+float axisMatch(float a,float b,float tolerance){if(tolerance<=0.0||tolerance>=1.0)return 1.0;return 1.0-sm(0.0,tolerance,abs(a-b));}
+void main(){
+ vec2 uv=vec2(gl_FragCoord.x/u_res.x,1.0-gl_FragCoord.y/u_res.y);
+ // Unity: intensity uses linear sampling; G/B are point sampled, mip level 0.
+ float r=texture(u_control,uv).r;
+ ivec2 size=textureSize(u_control,0);
+ ivec2 pixel=clamp(ivec2(floor(uv*vec2(size))),ivec2(0),size-ivec2(1));
+ vec2 gb=texelFetch(u_control,pixel,0).gb;
+ bool gx=u_tol.x>0.0&&u_tol.x<1.0;
+ bool by=u_tol.y>0.0&&u_tol.y<1.0;
+ float mx=axisMatch(u_tilt.x,gb.x,u_tol.x);
+ float my=axisMatch(u_tilt.y,gb.y,u_tol.y);
+ float matchAngle=!gx&&!by?1.0:!gx?my:!by?mx:u_matchMode<0.5?mx*my:max(mx,my);
+ float brightness=r*matchAngle;
+ float phase=fract(dot(uv,u_spatial)+dot(u_tilt-vec2(0.5),u_angle)+u_offset);
+ vec3 rainbow=texture(u_palette,vec2(phase,0.5)).rgb;
+ vec2 q=abs(uv-0.5)-(0.5-u_corner);
+ float cornerDist=length(max(q,0.0))+min(max(q.x,q.y),0.0)-u_corner;
+ float mask=1.0-sm(-0.002,0.0,cornerDist);
+ float alpha=clamp(brightness*u_intensity*u_tintAlpha*mask,0.0,1.0);
+ // Unity Blend SrcAlpha One with output emission / alpha, alpha: background + emission.
+ vec3 emission=rainbow*u_tint*alpha;
+ outColor=vec4(min(vec3(1.0),u_bg+emission),1.0);
+}`;
+function compile(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+let prog;try{prog=gl.createProgram();gl.attachShader(prog,compile(gl.VERTEX_SHADER,vert));gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,frag));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));}catch(e){$('foilStatus').textContent='预览着色器错误：'+e.message;return;}
+gl.useProgram(prog);
+const pos=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pos);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+const a=gl.getAttribLocation(prog,'a_pos');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+const uni={};for(const name of ['u_control','u_palette','u_res','u_tilt','u_tol','u_matchMode','u_intensity','u_offset','u_spatial','u_angle','u_tint','u_tintAlpha','u_bg','u_corner'])uni[name]=gl.getUniformLocation(prog,name);
+function tex(unit){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t;}
+const control=tex(0),palette=tex(1);gl.uniform1i(uni.u_control,0);gl.uniform1i(uni.u_palette,1);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,0);
+function upload(t,unit,img){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);}
+let ready=false,paletteReady=false,playing=true,manual=[.5,.5],last=performance.now(),phase=0;
+function updateControl(){const source=$('rgbPreview');if(!source.width||!source.height)return;view.width=source.width;view.height=source.height;upload(control,0,source);ready=true;}
+window.addEventListener('foil:updated',updateControl);
+const paletteImg=new Image();paletteImg.onload=()=>{upload(palette,1,paletteImg);paletteReady=true;};paletteImg.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAAQCAIAAAB2sTYeAAAAcklEQVR4nO3TOwqAMBAG4V/jJT229/FFrA1YKAFnPlJlm91ihmOZU5Kp/a7pmvu3Nf7fne51iQdbfjften/Z+x6f/Pf+sV4nURmA0AxAaAYgNAMQmgEIzQCEZgBCMwChGYDQDEBoBiA0AxCaAQjNABSyEyHQg0llPTpGAAAAAElFTkSuQmCC';
+$('foilPaletteFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const im=new Image();im.onload=()=>{upload(palette,1,im);paletteReady=true;URL.revokeObjectURL(url);};im.onerror=()=>{$('foilStatus').textContent='调色板加载失败';URL.revokeObjectURL(url)};im.src=url;});
+const n=id=>Number($(id).value)||0;
+function color(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);}
+const wheel=$('foilWheel'),wc=wheel.getContext('2d');
+function paintWheel(t){const w=180;wc.clearRect(0,0,w,w);wc.fillStyle='#111c2b';wc.beginPath();wc.arc(90,90,83,0,Math.PI*2);wc.fill();wc.strokeStyle='#657a96';wc.lineWidth=2;wc.stroke();wc.strokeStyle='#394e67';wc.beginPath();wc.moveTo(7,90);wc.lineTo(173,90);wc.moveTo(90,7);wc.lineTo(90,173);wc.stroke();wc.fillStyle='#85d9ff';wc.beginPath();wc.arc(90+(t[0]-.5)*166,90-(t[1]-.5)*166,7,0,Math.PI*2);wc.fill();}
+function setPlay(on){playing=on;$('foilPlay').textContent=on?'暂停自动旋转':'播放自动旋转';}
+$('foilPlay').onclick=()=>setPlay(!playing);
+$('foilResetTilt').onclick=()=>{setPlay(false);manual=[.5,.5];};
+function moveWheel(e){const b=wheel.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*180-90,y=90-(e.clientY-b.top)/b.height*180;const length=Math.hypot(x,y),k=length>83?83/length:1;manual=[Math.max(0,Math.min(1,.5+x*k/166)),Math.max(0,Math.min(1,.5+y*k/166))];setPlay(false);}
+let dragging=false;wheel.addEventListener('pointerdown',e=>{dragging=true;wheel.setPointerCapture(e.pointerId);moveWheel(e)});wheel.addEventListener('pointermove',e=>{if(dragging)moveWheel(e)});wheel.addEventListener('pointerup',()=>dragging=false);wheel.addEventListener('pointercancel',()=>dragging=false);
+$('foilSave').onclick=()=>{if(!ready)return;const a=document.createElement('a');a.download='foil_shader_preview.png';a.href=view.toDataURL('image/png');a.click()};
+function frame(now){const dt=Math.min((now-last)/1000,.1);last=now;const period=Math.max(.2,n('foilPeriod'));if(playing)phase+=dt*2*Math.PI/period;
+const ang=phase+n('foilStart')*Math.PI/180;
+const tilt=playing?[Math.max(0,Math.min(1,.5+Math.cos(ang)*n('foilAmpX'))),Math.max(0,Math.min(1,.5+Math.sin(ang)*n('foilAmpY')))]:manual;
+paintWheel(tilt);
+if(ready&&paletteReady){gl.viewport(0,0,view.width,view.height);gl.useProgram(prog);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,control);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,palette);
+gl.uniform2f(uni.u_res,view.width,view.height);gl.uniform2f(uni.u_tilt,...tilt);gl.uniform2f(uni.u_tol,n('foilTolG'),n('foilTolB'));gl.uniform1f(uni.u_matchMode,n('foilMatch'));gl.uniform1f(uni.u_intensity,n('foilIntensity'));gl.uniform1f(uni.u_offset,n('foilOffset'));gl.uniform2f(uni.u_spatial,n('foilSpatialX'),n('foilSpatialY'));gl.uniform2f(uni.u_angle,n('foilAngleX'),n('foilAngleY'));gl.uniform3fv(uni.u_tint,color($('foilTint').value));gl.uniform1f(uni.u_tintAlpha,n('foilTintAlpha'));gl.uniform3fv(uni.u_bg,color($('foilBg').value));gl.uniform1f(uni.u_corner,n('foilCorner'));gl.drawArrays(gl.TRIANGLES,0,6);
+}
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+setTimeout(updateControl,1200);
+})();
+</script></body></html>

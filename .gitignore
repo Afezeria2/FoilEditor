@@ -1,0 +1,9 @@
+# Python build caches
+__pycache__/
+*.py[cod]
+
+# Reproducible development page; keep foil-editor.html as the ready-to-use release.
+/index.html
+
+# Locally generated diagnostics and user exports
+/output/

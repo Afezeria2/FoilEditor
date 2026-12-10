@@ -1,0 +1,26 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path'),fixture=require('./test-dom.cjs');
+const f=fixture(),ctx=f.context,observers=[];
+Object.defineProperties(f.Element.prototype,{
+ clientWidth:{get(){return this.className==='foil-zoom-viewport'?400:parseFloat(this.style.width)||this.width}},clientHeight:{get(){return this.className==='foil-zoom-viewport'?300:parseFloat(this.style.height)||this.height}},clientLeft:{get(){return 1}},clientTop:{get(){return 1}},
+ scrollLeft:{get(){return this._scrollLeft||0},set(v){this._scrollLeft=Math.max(0,Math.min(v,Math.max(0,parseFloat(this.children[0]?.style.width)||0)-this.clientWidth))}},scrollTop:{get(){return this._scrollTop||0},set(v){this._scrollTop=Math.max(0,Math.min(v,Math.max(0,parseFloat(this.children[0]?.style.height)||0)-this.clientHeight))}},
+ classList:{get(){return {add:name=>{this.attrs['data-panning']=name},remove:()=>{delete this.attrs['data-panning']}}}},
+});
+ctx.window.getComputedStyle=()=>({borderLeftWidth:'1px',borderRightWidth:'1px',borderTopWidth:'1px',borderBottomWidth:'1px'});
+ctx.ResizeObserver=ctx.MutationObserver=class{constructor(fn){this.fn=fn;observers.push(this)}observe(element){this.element=element}};
+const baseRect=f.Element.prototype.getBoundingClientRect;
+f.Element.prototype.getBoundingClientRect=function(){if(this.className==='foil-zoom-viewport')return {left:40,top:80,width:402,height:302};if(this.tagName==='canvas'&&this.parentElement?.className==='foil-zoom-stage'){const port=this.parentElement.parentElement,r=port.getBoundingClientRect();return {left:r.left+1+parseFloat(this.style.left)-port.scrollLeft,top:r.top+1+parseFloat(this.style.top)-port.scrollTop,width:parseFloat(this.style.width)+2,height:parseFloat(this.style.height)+2}}return baseRect.call(this)};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','viewport-zoom.js'),'utf8'),ctx);const api=ctx.window.foilViewport,host=new f.Element('section');f.document.body.append(host);const canvas=f.canvas(400,400);canvas.id='engraveCanvas';canvas.style.transform='rotateY(12deg)';host.append(canvas);const originalPixels=canvas.pixels;
+const controller=api.attach(canvas,'刻线编辑',false,false),port=controller.state.viewport;
+function event(extra){return {clientX:161,clientY:171,deltaY:-120,deltaMode:0,preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true},stopImmediatePropagation(){this.stopped=true},...extra}}
+const wheel=event(),before=api.point(canvas,wheel);port.events.wheel(wheel);const after=api.point(canvas,wheel);assert(Math.abs(before.x-after.x)<1e-10&&Math.abs(before.y-after.y)<1e-10,'wheel keeps the mouse-anchored image point fixed');assert(wheel.prevented&&wheel.stopped);assert.equal(port.eventOptions.wheel.passive,false);assert(api.scale(canvas)>1);
+assert.equal(canvas.width,400);assert.equal(canvas.height,400);assert.equal(canvas.pixels,originalPixels);assert.equal(canvas.style.transform,'rotateY(12deg)','zoom preserves the preview tilt transform');
+controller.layout(4);const r=api.metrics(canvas),at={clientX:r.left+.25*r.width,clientY:r.top+.75*r.height};assert(Math.abs(api.point(canvas,at).x-.25)<1e-10);assert(Math.abs(api.point(canvas,at).y-.75)<1e-10);assert.equal(r.width,1600);assert.equal(r.height,1600);assert.equal(r.width/canvas.width,4,'brush radius uses the same display scale');
+const oldLeft=port.scrollLeft;port.events.pointerdown(event({button:1,pointerId:7}));assert(api.panning(canvas));port.events.pointermove(event({clientX:131,clientY:146}));assert(port.scrollLeft>oldLeft);port.events.pointerup(event());assert(!api.panning(canvas));
+controller.reset.onclick();assert.equal(api.scale(canvas),1);controller.fit.onclick();assert(Math.abs(api.scale(canvas)-250/400)<1e-10);assert.equal(canvas.width,400);
+canvas.width=800;canvas.height=200;observers.find(o=>o.element===canvas).fn();assert(Math.abs(api.scale(canvas)-350/800)<1e-10,'fit updates when intrinsic dimensions change');
+controller.layout(20);assert.equal(api.scale(canvas),20,'zoom has no arbitrary upper bound');
+// Exercise the real mask handlers across a zoom change, including closing the first node.
+const maskHost=new f.Element('section');maskHost.className='foil-preview-wrap';f.document.body.append(maskHost);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','mask-editor.js'),'utf8'),ctx);ctx.window.foilMask.mount();const mask=f.document.getElementById('maskCanvas'),maskView=api.attach(mask,'蒙版编辑',false,false);
+function clickNode(x,y){const r=api.metrics(mask),e={clientX:r.left+x*r.width,clientY:r.top+y*r.height,pointerId:1};mask.onpointerdown(e);mask.onpointerup(e);return e}
+const anchor=clickNode(.4,.45);maskView.layout(2,anchor);clickNode(.45,.48);clickNode(.48,.55);clickNode(.4,.45);f.document.getElementById('maskSave').onclick();const saved=JSON.parse(f.blobs.at(-1).parts[0]);assert.equal(saved.paths.length,1);assert.equal(saved.paths[0].closed,true);assert.equal(saved.paths[0].nodes.length,3);assert(Math.abs(saved.paths[0].nodes[1].x-.45)<1e-10);assert(Math.abs(saved.paths[0].nodes[1].y-.48)<1e-10);
+console.log('Passed: wheel anchoring, border-aware editing coordinates, unchanged output pixels, brush scale, tilt preservation, middle-button pan, reset/fit and image resize.');
