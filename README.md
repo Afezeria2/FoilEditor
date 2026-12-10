@@ -8,6 +8,8 @@
 
 下载并使用支持 **WebGL 2** 的现代浏览器打开 [foil-editor.html](foil-editor.html) 即可使用。
 
+[在线使用](https://afezeria2.github.io/FoilEditor/foil-editor.html)
+
 无需安装运行环境，无需 Unity、Python 或 Node.js，也无需联网。单文件版本包含运行所需的脚本与资源。
 
 ## 主要功能
